@@ -170,7 +170,7 @@ const $ = id => document.getElementById(id);
 
 // ---------- audio ----------
 let actx = null;
-function audio() { if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+function audio() { try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {} if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
   if (actx && !music.timer) setTimeout(musicStart, 0);
   if (actx && actx.state === 'suspended') actx.resume(); return actx; }
 // ---------- sound settings: all on → music off → everything off ----------
@@ -1453,7 +1453,7 @@ probeTracks();
 showOnly('startScreen');
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 requestAnimationFrame(loop);
-window.__santa = { get s() { return { state, level, score, santa, elves, gifts, pickups, boss, timeLeft, ebullets, powers, bullets, GUNS, pinatas, flyers, music, sndMode, actxState: actx && actx.state, fileMusic }; }, setTime(t) { timeLeft = t; }, spawn(type, x, y) { spawnElfAt(type, x, y); return elves[elves.length - 1]; }, newGame };
+window.__santa = { get s() { return { state, level, score, santa, elves, gifts, pickups, boss, timeLeft, ebullets, powers, bullets, GUNS, pinatas, flyers, music, sndMode, actxState: actx && actx.state, fileMusic }; }, setTime(t) { timeLeft = t; }, spawn(type, x, y) { spawnElfAt(type, x, y); return elves[elves.length - 1]; }, newGame, get maze() { return { grid, GW, GH, T }; }, steer, jump, addPickup, selectGunId, get boss() { return boss; }, zoomBy(k) { zoom *= k; } };
 })();
 </script>
 </body>
