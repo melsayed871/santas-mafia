@@ -20,6 +20,11 @@
     display: flex; gap: 8px; align-items: center; justify-content: space-between; pointer-events: none; flex-wrap: wrap; }
   .pill { background: rgba(10,14,30,.72); border: 2px solid rgba(255,255,255,.15); border-radius: 999px; padding: 5px 10px;
     font-weight: 800; font-size: 14px; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  #powers { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + 56px);
+    display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; pointer-events: none; width: 92vw; }
+  .pw { display: flex; align-items: center; gap: 5px; background: rgba(10,14,30,.7); border-radius: 999px; padding: 4px 9px; font-size: 15px; }
+  .pbar { width: 46px; height: 7px; background: rgba(255,255,255,.15); border-radius: 4px; overflow: hidden; }
+  .pbar div { height: 100%; }
   #turboWrap { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + 14px);
     display: flex; align-items: center; gap: 8px; font-weight: 900; font-size: 12px; color: #ffd166; pointer-events: none;
     background: rgba(10,14,30,.6); padding: 6px 12px; border-radius: 999px; }
@@ -56,8 +61,8 @@
   .big:active { transform: translateY(4px); box-shadow: 0 2px 0 #0f5a30; }
   @keyframes pulse { 50% { transform: scale(1.06); } }
   .stats { font-size: 20px; margin: 6px 0 20px; line-height: 1.6; }
-  #toast { position: fixed; left: 50%; top: 22%; transform: translateX(-50%); font-size: clamp(22px, 6vw, 36px); font-weight: 900;
-    pointer-events: none; text-shadow: 0 3px 0 rgba(0,0,0,.6); opacity: 0; transition: opacity .25s; white-space: nowrap; }
+  #toast { position: fixed; left: 50%; top: 22%; transform: translateX(-50%); font-size: clamp(20px, 5.6vw, 34px); font-weight: 900;
+    pointer-events: none; text-shadow: 0 3px 0 rgba(0,0,0,.6); opacity: 0; transition: opacity .25s; width: 92vw; text-align: center; line-height: 1.15; }
   #missions { position: fixed; left: calc(env(safe-area-inset-left) + 10px); top: calc(env(safe-area-inset-top) + 50px);
     background: rgba(10,14,30,.66); border: 2px solid rgba(255,255,255,.12); border-radius: 14px; padding: 6px 10px;
     font-size: 12.5px; line-height: 1.5; pointer-events: none; max-width: 62vw; }
@@ -82,9 +87,9 @@
   <div class="pill">🎁 <span id="gifts">0/0</span></div>
   <div class="pill" id="timePill">⏰ <span id="timer">60</span></div>
   <div class="pill">⭐ <span id="score">0</span></div>
-  <div class="pill"><span id="gunIcon">🍬</span><span id="gunAmmo">∞</span></div>
 </div>
-<div id="turboWrap">🚀 TURBO <div id="turboBar"><div id="turboFill"></div></div></div>
+<div id="powers"></div>
+<div id="turboWrap"><span id="gunIcon">🍬</span><span id="gunAmmo" style="color:#fff;min-width:24px">∞</span> · 🚀 <div id="turboBar"><div id="turboFill"></div></div></div>
 
 <button id="pauseBtn" aria-label="Pause">⏸</button>
 <div id="missions"></div>
@@ -100,12 +105,14 @@
     ✋ <b>Swipe &amp; hold</b> your finger = 🚀 <b>TURBO</b><br>
     ⚡ <b>Swipe twice</b> the same way = super <b>DASH</b><br>
     ⬆️ <b>Tap</b> to jump — land on elves to <b>STOMP</b> them!<br>
-    🔫 <b>Shooting is automatic</b> — crates 📦 give new guns<br>
+    🔫 <b>Shooting is automatic</b> — crates 📦 give 8 guns: 🍬❄️🌀🎄🔥⚡🦌🔔<br>
+    ✨ <b>Power-ups:</b> ⭐ Shield · 🧲 Magnet · ❄️ Freeze · 🍭 Rapid Fire · 🚀 Rocket (fly over walls!) · 💰 Double · 💣 Bomb<br>
+    ✨ Catch the rare <b>golden elf</b> for treasure!<br>
     🎁 <b>Grab every gift</b> → 👑 the <b>BOSS ELF</b> appears → beat him → chimney 🏠<br>
     ⏰ <b>Beat the clock!</b> Grab ⏰ time gifts for <b>+15 seconds</b><br>
     🔄 <b>Restart:</b> tap ⏸ (top right) → Restart level or Main menu<br>
     🎯 <b>3 missions</b> every level — finish them for ⭐ stars<br>
-    <span style="opacity:.7">⌨️ Computer: arrows move · Space jump · Shift turbo · Q/E guns</span>
+    <span style="opacity:.7">⌨️ Computer: arrows move · Space jump · Shift turbo · Q/E or 1–8 guns</span>
   </div>
   <button class="big" id="playBtn">▶ PLAY</button>
   <div style="margin-top:16px;opacity:.7" id="bestTxt"></div>
@@ -172,13 +179,31 @@ const GUNS = [
   { id: 'shotgun', name: 'Snowball Shotgun', icon: '❄️', rate: .6, dmg: 1, speed: 500, count: 6, spread: .55, size: 6, color: '#e0fbfc', snd: 300, ammo: 30, range: .45 },
   { id: 'minigun', name: 'Peppermint Minigun', icon: '🌀', rate: .07, dmg: .55, speed: 680, count: 1, spread: .16, size: 4, color: '#ff006e', snd: 1200, ammo: 160 },
   { id: 'bazooka', name: 'Ornament Bazooka', icon: '🎄', rate: .9, dmg: 3, speed: 380, count: 1, spread: 0, size: 9, color: '#ffbe0b', snd: 140, ammo: 12, splash: 95 },
+  { id: 'flamer', name: 'Fruitcake Flamethrower', icon: '🔥', rate: .05, dmg: .3, speed: 330, count: 1, spread: .35, size: 7, color: '#ff7b00', snd: 90, ammo: 220, range: .38, pierce: true, flame: true },
+  { id: 'zapper', name: 'Tinsel Lightning', icon: '⚡', rate: .42, dmg: 1.4, speed: 900, count: 1, spread: 0, size: 5, color: '#fff3b0', snd: 1600, ammo: 45, chain: 4 },
+  { id: 'railgun', name: 'Reindeer Railgun', icon: '🦌', rate: 1, dmg: 4, speed: 1300, count: 1, spread: 0, size: 6, color: '#4cc9f0', snd: 180, ammo: 18, pierce: true, rail: true },
+  { id: 'bells', name: 'Jingle Bell Bouncer', icon: '🔔', rate: .32, dmg: 1, speed: 480, count: 2, spread: .25, size: 6, color: '#ffd166', snd: 1320, ammo: 70, bounce: 3, range: 2 },
 ];
+// ---------- power-ups (timed, like Santa's Tower Climb) ----------
+const POWERS = {
+  shield: { icon: '⭐', name: 'Star Shield', color: '#ffd84a', dur: 8, tip: 'elves pop when they touch you' },
+  magnet: { icon: '🧲', name: 'Gift Magnet', color: '#7ab8ff', dur: 10, tip: 'gifts fly to you' },
+  freeze: { icon: '❄️', name: 'Elf Freeze', color: '#bfefff', dur: 6, tip: 'elves are frozen solid' },
+  rapid:  { icon: '🍭', name: 'Candy Rapid Fire', color: '#ff8aa0', dur: 10, tip: 'double fire speed' },
+  rocket: { icon: '🚀', name: 'Santa Rocket', color: '#ffb02e', dur: 6, tip: 'fly over the walls!' },
+  double: { icon: '💰', name: 'Double Score', color: '#80ed99', dur: 12, tip: 'every point x2' },
+  bomb:   { icon: '💣', name: 'Ho-Ho-Ho Bomb', color: '#ff006e', dur: 0, tip: 'boom!' },
+};
+const POWER_KEYS = Object.keys(POWERS);
+let powers = {}, zaps = [], hudTick = 0;
+const dbl = n => (powers.double > 0 ? n * 2 : n);
 
 // ---------- state ----------
 let W = 0, H = 0, dpr = 1, zoom = 1;
 let grid, GW, GH, exitT, distMap;
 let santa, elves, bullets, parts, pickups, gifts, floaters;
 let level = 1, score = 0, best = (() => { try { return +(localStorage.getItem('santasMafiaBest') || 0); } catch (e) { return 0; } })();
+let flashT = 0;
 let boss = null, bossSpawned = false, ebullets = [], timeLeft = 60, snap = null;
 let stars = 0, lastSwipe = { d: null, t: 0 };
 let state = 'menu', time = 0, flowTimer = 0, spawnTimer = 0, shake = 0, kills = 0, levelKills = 0, levelTime = 0;
@@ -190,6 +215,7 @@ const MISSIONS = [
   { id: 'coins', icon: '🪙', text: n => `Collect ${n} coins`, n: lv => 3 + lv },
   { id: 'combo', icon: '🔥', text: n => `Get a x${n} combo`, n: lv => Math.min(3 + Math.floor(lv / 2), 6) },
   { id: 'dashes', icon: '🚀', text: n => `Turbo-dash ${n} times`, n: () => 3 },
+  { id: 'powers', icon: '✨', text: n => `Grab ${n} power-ups`, n: lv => 2 + Math.floor(lv / 3) },
   { id: 'crates', icon: '📦', text: n => `Open ${n} gun crate${n > 1 ? 's' : ''}`, n: lv => Math.min(1 + Math.floor(lv / 3), 3) },
   { id: 'time', icon: '⏱️', text: n => `Escape in under ${n}s`, n: lv => 50 + lv * 15, end: true },
   { id: 'nohit', icon: '🛡️', text: () => `Don't get hit`, n: () => 0, end: true },
@@ -271,7 +297,8 @@ function startLevel() {
   $('bossBar').style.display = 'none';
   makeMaze(level);
   santa.x = tc(1); santa.y = tc(1); santa.inv = 1.5; santa.turbo = 100; santa.cur = [0, 0]; santa.want = [0, 0]; santa.jumpT = 0; santa.z = 0; santa.dash = 0;
-  st = { kills: 0, stomps: 0, coins: 0, combo: 0, dashes: 0, crates: 0, hits: 0 };
+  st = { kills: 0, stomps: 0, coins: 0, combo: 0, dashes: 0, crates: 0, hits: 0, powers: 0 };
+  powers = {}; zaps = [];
   const pool = MISSIONS.slice(); missions = [];
   for (let i = 0; i < 3; i++) { const m = takeRandom(pool); missions.push({ ...m, goal: m.n(level), done: false }); }
   renderMissions();
@@ -287,6 +314,7 @@ function startLevel() {
   for (let i = 0; i < nCrates && spots.length; i++) { const p = takeRandom(spots); addPickup(tc(p.x), tc(p.y), 'crate'); }
   for (let i = 0; i < 2 && spots.length; i++) { const p = takeRandom(spots); addPickup(tc(p.x), tc(p.y), 'turbo'); }
   for (let i = 0; i < 3 && spots.length; i++) { const p = takeRandom(spots); addPickup(tc(p.x), tc(p.y), 'clock'); }
+  for (let i = 0; i < 3 + Math.floor(level / 2) && spots.length; i++) { const p = takeRandom(spots); addPickup(tc(p.x), tc(p.y), 'power'); }
   if (spots.length) { const p = takeRandom(spots); addPickup(tc(p.x), tc(p.y), 'heart'); }
   const far = openTiles(7, startMap);
   const nElves = 3 + level * 2;
@@ -294,6 +322,7 @@ function startLevel() {
   distMap = bfs(1, 1);
   state = 'play'; showOnly(null);
   toast(`Level ${level} — find ${gifts.length} gifts! 🎁`, '#ffd166');
+  floater(santa.x, santa.y - 30, 'HO HO HO! 🎅', '#ff4d4d');
   updateHud();
 }
 function spawnElf(p) {
@@ -301,7 +330,8 @@ function spawnElf(p) {
   let type = 'elf';
   if (lv >= 2 && r < .25) type = 'runner';
   if (lv >= 3 && r > .85) type = 'brute';
-  const base = { elf: { hp: 2, sp: 62, r: 13, pts: 100 }, runner: { hp: 1, sp: 100, r: 12, pts: 150 }, brute: { hp: 7, sp: 46, r: 19, pts: 300 } }[type];
+  if (r > .94) type = 'golden';
+  const base = { elf: { hp: 2, sp: 62, r: 13, pts: 100 }, runner: { hp: 1, sp: 100, r: 12, pts: 150 }, brute: { hp: 7, sp: 46, r: 19, pts: 300 }, golden: { hp: 3, sp: 95, r: 13, pts: 500 } }[type];
   elves.push({ type, x: tc(p.x), y: tc(p.y), tx: p.x, ty: p.y, hp: base.hp, maxHp: base.hp, sp: base.sp + lv * 3, r: base.r,
     pts: base.pts, flash: 0, kx: 0, ky: 0, walk: Math.random() * 6, prev: null });
 }
@@ -332,8 +362,10 @@ function updateBossBar() {
   $('bossHp').textContent = Math.max(0, Math.ceil(boss.hp)) + '/' + boss.maxHp;
 }
 function addPickup(x, y, kind, gun) {
-  if (kind === 'crate' && !gun) gun = GUNS[1 + ((Math.random() * 3) | 0)].id;
-  pickups.push({ x, y, kind, gun, bob: Math.random() * 6, life: kind === 'coin' ? 12 : Infinity });
+  if (kind === 'crate' && !gun) gun = GUNS[1 + ((Math.random() * (GUNS.length - 1)) | 0)].id;
+  let power;
+  if (kind === 'power') { const pool = POWER_KEYS.filter(k => k !== 'bomb' || Math.random() < .5); power = pool[(Math.random() * pool.length) | 0]; }
+  pickups.push({ x, y, kind, gun, power, bob: Math.random() * 6, life: kind === 'coin' ? 12 : Infinity });
 }
 
 // ---------- input ----------
@@ -345,7 +377,7 @@ addEventListener('keydown', e => {
     if (e.code === 'Space' && !e.repeat) jump();
     if (e.code === 'KeyQ') cycleGun(-1);
     if (e.code === 'KeyE') cycleGun(1);
-    const n = '1234'.indexOf(e.key); if (n >= 0) selectGunId(GUNS[n].id);
+    const n = '12345678'.indexOf(e.key); if (n >= 0) selectGunId(GUNS[n].id);
     if (e.code === 'KeyP' || e.code === 'Escape') pause();
   } else if ((e.code === 'Enter' || e.code === 'Space')) {
     const vis = document.querySelector('.screen.show .big'); if (vis) { e.preventDefault(); vis.click(); }
@@ -386,7 +418,7 @@ function steer(d) {
   santa.want = d;
 }
 function jump() {
-  if (state !== 'play' || santa.jumpT > 0) return;
+  if (state !== 'play' || santa.jumpT > 0 || powers.rocket > 0) return;
   santa.jumpT = .62; beep(330, .15, 'square', .05, 500);
 }
 $('pauseBtn').addEventListener('click', pause);
@@ -407,6 +439,7 @@ function showOnly(id) {
   $('pauseBtn').style.display = state === 'play' ? 'block' : 'none';
   $('missions').style.display = state === 'play' ? 'block' : 'none';
   $('turboWrap').style.display = state === 'play' ? 'flex' : 'none';
+  $('powers').style.display = state === 'play' ? 'flex' : 'none';
   $('hud').style.display = state === 'menu' ? 'none' : 'flex';
 }
 function cycleGun(d) {
@@ -438,7 +471,8 @@ function lineOfSight(x0, y0, x1, y1) {
 
 function update(dt) {
   time += dt; levelTime += dt;
-  timeLeft -= dt;
+  for (const k in powers) if ((powers[k] -= dt) <= 0) { delete powers[k]; if (k === 'rocket') landSanta(); else toast(`${POWERS[k].icon} ${POWERS[k].name} ended`, '#aaa'); }
+  if (!powers.freeze) timeLeft -= dt;   // freeze stops the clock too
   if (timeLeft <= 0) {
     timeLeft = 30; toast("⏰ Time's up! -1 ❤️ · +30s", '#ff4d4d');
     santa.inv = 0; santa.jumpT = 0; hurtSanta({ x: santa.x + 1, y: santa.y });
@@ -457,6 +491,14 @@ function update(dt) {
   if (santa.turboOn && !wasOn && santa.dash <= 0) sfx.turbo();
   if (santa.turboOn && santa.dash <= 0) santa.turbo = Math.max(0, santa.turbo - 34 * dt); else if (!santa.turboOn) santa.turbo = Math.min(100, santa.turbo + 11 * dt);
   const sp = 165 * (santa.turboOn ? (santa.dash > 0 ? 2.3 : 1.95) : 1);
+  if (powers.rocket > 0) {   // flying: go anywhere, over the walls
+    if (santa.want[0] || santa.want[1]) santa.cur = santa.want;
+    const [rx, ry] = santa.cur;
+    santa.x = Math.max(T + 15, Math.min((GW - 1) * T - 15, santa.x + rx * sp * 1.35 * dt));
+    santa.y = Math.max(T + 15, Math.min((GH - 1) * T - 15, santa.y + ry * sp * 1.35 * dt));
+    santa.z = 24 + Math.sin(time * 6) * 4; santa.walk += dt * 20; if (rx) santa.dir = rx;
+    parts.push({ x: santa.x + (Math.random() - .5) * 10, y: santa.y + 18 - santa.z, vx: (Math.random() - .5) * 40, vy: 90, life: .4, max: .4, c: Math.random() < .5 ? '#ffb02e' : '#ff006e', s: 6 });
+  } else {
   const [wx, wy] = santa.want, [cx0, cy0] = santa.cur;
   const ttx = Math.floor(santa.x / T), tty = Math.floor(santa.y / T);
   if ((wx || wy) && (wx !== cx0 || wy !== cy0)) {
@@ -474,6 +516,7 @@ function update(dt) {
     if (Math.abs(santa.x - ox) + Math.abs(santa.y - oy) > .1) santa.walk += dt * (santa.turboOn ? 22 : 12);
     if (mx) santa.dir = mx;
     if (santa.turboOn && Math.random() < .7) parts.push({ x: santa.x - mx * 14, y: santa.y + 10, vx: -mx * 60 + (Math.random() - .5) * 40, vy: -my * 60 + (Math.random() - .5) * 40, life: .45, max: .45, c: Math.random() < .5 ? '#ffb703' : '#fb5607', s: 5 });
+  }
   }
   // --- jump + stomp ---
   if (santa.jumpT > 0) {
@@ -495,11 +538,11 @@ function update(dt) {
 
   // --- auto aim & fire ---
   const gun = santa.guns[santa.gi];
-  santa.cool -= dt;
+  santa.cool -= dt * (powers.rapid > 0 ? 2.2 : 1);
   let target = null, bd = T * 7.5;
   for (const e of elves) {
     const d = Math.hypot(e.x - santa.x, e.y - santa.y);
-    if (d < bd && lineOfSight(santa.x, santa.y, e.x, e.y)) { bd = d; target = e; }
+    if (d < bd && (powers.rocket > 0 || lineOfSight(santa.x, santa.y, e.x, e.y))) { bd = d; target = e; }
   }
   if (target) {
     santa.aim = Math.atan2(target.y - santa.y, target.x - santa.x);
@@ -513,7 +556,12 @@ function update(dt) {
 
   // --- elves ---
   for (const e of elves) {
-    e.walk += dt * 10; if (e.flash > 0) e.flash -= dt;
+    if (e.flash > 0) e.flash -= dt;
+    if (powers.freeze > 0) {   // frozen solid: harmless, and walking into one shatters it
+      if (e.type !== 'boss' && santa.jumpT <= 0 && !(powers.rocket > 0) && Math.hypot(e.x - santa.x, e.y - santa.y) < e.r + santa.r) { e.hp = 0; burst(e.x, e.y, '#bfefff', 14); }
+      continue;
+    }
+    e.walk += dt * 10;
     // knockback
     if (e.kx || e.ky) { moveCircle(e, e.kx * dt, e.ky * dt); e.kx *= .86; e.ky *= .86; if (Math.abs(e.kx) + Math.abs(e.ky) < 5) { e.kx = e.ky = 0; e.tx = Math.floor(e.x / T); e.ty = Math.floor(e.y / T); } continue; }
     const gx = tc(e.tx), gy = tc(e.ty), dx = gx - e.x, dy = gy - e.y, d = Math.hypot(dx, dy);
@@ -534,11 +582,14 @@ function update(dt) {
       e.prev = { x: cx, y: cy }; e.tx = next.x; e.ty = next.y;
     }
     // hit santa
-    if (santa.inv <= 0 && santa.jumpT <= 0 && Math.hypot(e.x - santa.x, e.y - santa.y) < e.r + santa.r - 3) hurtSanta(e);
+    if (santa.jumpT <= 0 && !(powers.rocket > 0) && Math.hypot(e.x - santa.x, e.y - santa.y) < e.r + santa.r - 3) {
+      if (powers.shield > 0) { if (e.type !== 'boss') { e.hp = 0; burst(e.x, e.y, '#ffd84a', 12); } else if (!e.kx) hitElf(e, 1, e.x - santa.x, e.y - santa.y); }
+      else if (santa.inv <= 0) hurtSanta(e);
+    }
   }
 
   // --- boss throws candy bombs ---
-  if (boss && boss.hp > 0) {
+  if (boss && boss.hp > 0 && !powers.freeze) {
     boss.shootT -= dt;
     const bd = Math.hypot(santa.x - boss.x, santa.y - boss.y);
     if (boss.shootT <= 0 && bd < T * 8 && lineOfSight(boss.x, boss.y, santa.x, santa.y)) {
@@ -550,10 +601,11 @@ function update(dt) {
     }
   }
   for (const b of ebullets) {
+    if (powers.freeze > 0) continue;
     b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
     if (wallAt(b.x, b.y)) { b.life = 0; burst(b.x, b.y, '#ff006e', 5); continue; }
-    if (Math.hypot(b.x - santa.x, b.y - santa.y) < santa.r + 6 && santa.jumpT <= 0) {   // jump to dodge!
-      b.life = 0; if (santa.inv <= 0) hurtSanta(b);
+    if (Math.hypot(b.x - santa.x, b.y - santa.y) < santa.r + 6 && santa.jumpT <= 0 && !(powers.rocket > 0)) {   // jump to dodge!
+      b.life = 0; if (santa.inv <= 0 && !(powers.shield > 0)) hurtSanta(b); else burst(b.x, b.y, '#ffd84a', 6);
       if (state !== 'play') return;
     }
   }
@@ -563,12 +615,21 @@ function update(dt) {
   for (const b of bullets) {
     b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
     if (b.trail && Math.random() < .6) parts.push({ x: b.x, y: b.y, vx: 0, vy: 0, life: .3, max: .3, c: '#ffd166', s: 4 });
-    if (wallAt(b.x, b.y)) { b.life = 0; if (b.splash) explode(b.x - b.vx * dt, b.y - b.vy * dt, b); else burst(b.x, b.y, b.color, 4); continue; }
+    if (b.flame) b.size += dt * 28;
+    if (!b.ghost && wallAt(b.x, b.y)) {
+      if (b.bounce > 0) {   // jingle bells bounce off walls
+        b.bounce--; const px = b.x - b.vx * dt, py = b.y - b.vy * dt;
+        if (wallAt(b.x, py)) b.vx = -b.vx; if (wallAt(px, b.y)) b.vy = -b.vy; b.x = px; b.y = py;
+        beep(1500 + Math.random() * 300, .03, 'triangle', .02); continue;
+      }
+      b.life = 0; if (b.splash) explode(b.x - b.vx * dt, b.y - b.vy * dt, b); else if (!b.flame) burst(b.x, b.y, b.color, 4); continue;
+    }
     for (const e of elves) {
       if (e.hp > 0 && Math.hypot(e.x - b.x, e.y - b.y) < e.r + b.size) {
+        if (b.hits) { if (b.hits.has(e)) continue; b.hits.add(e); hitElf(e, b.dmg, b.vx, b.vy, b.flame); continue; }   // goes through
         b.life = 0;
         if (b.splash) explode(b.x, b.y, b);
-        else hitElf(e, b.dmg, b.vx, b.vy);
+        else { hitElf(e, b.dmg, b.vx, b.vy); if (b.chain) chainZap(e, b); }
         break;
       }
     }
@@ -591,9 +652,10 @@ function update(dt) {
 
   // --- gifts ---
   for (const g of gifts) {
+    if (powers.magnet > 0) { const d = Math.hypot(santa.x - g.x, santa.y - g.y); if (d < T * 6 && d > 1) { g.x += (santa.x - g.x) / d * 380 * dt; g.y += (santa.y - g.y) / d * 380 * dt; } }
     if (!g.got && Math.hypot(g.x - santa.x, g.y - santa.y) < 26) {
-      g.got = true; score += 250; sfx.gift(); burst(g.x, g.y, `hsl(${g.hue},90%,60%)`, 16);
-      floater(g.x, g.y, '+250 🎁', '#ffd166');
+      g.got = true; score += dbl(250); sfx.gift(); burst(g.x, g.y, `hsl(${g.hue},90%,60%)`, 16);
+      floater(g.x, g.y, `+${dbl(250)} 🎁`, '#ffd166');
       const left = gifts.filter(x => !x.got).length;
       if (left === 0) spawnBoss();
       updateHud();
@@ -604,6 +666,7 @@ function update(dt) {
   // --- pickups ---
   for (const p of pickups) {
     p.life -= dt;
+    if (powers.magnet > 0) { const d = Math.hypot(santa.x - p.x, santa.y - p.y); if (d < T * 6 && d > 1) { p.x += (santa.x - p.x) / d * 380 * dt; p.y += (santa.y - p.y) / d * 380 * dt; } }
     if (Math.hypot(p.x - santa.x, p.y - santa.y) < 26) { collect(p); p.life = 0; }
   }
   pickups = pickups.filter(p => p.life > 0);
@@ -611,6 +674,9 @@ function update(dt) {
   // --- exit ---
   if (!gifts.length && bossSpawned && !boss && Math.hypot(tc(exitT.x) - santa.x, tc(exitT.y) - santa.y) < 24) levelDone();
 
+  for (const z of zaps) z.life -= dt; zaps = zaps.filter(z => z.life > 0);
+  if (flashT > 0) flashT -= dt;
+  if ((hudTick = (hudTick + 1) % 5) === 0) renderPowers();
   // --- particles / floaters ---
   for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .92; p.vy *= .92; p.life -= dt; }
   parts = parts.filter(p => p.life > 0);
@@ -629,9 +695,10 @@ function fire(g) {
     const a = santa.aim + (g.count > 1 ? (i / (g.count - 1) - .5) * g.spread : (Math.random() - .5) * g.spread);
     const s = g.speed * (g.count > 1 ? .85 + Math.random() * .3 : 1);
     bullets.push({ x: santa.x + Math.cos(a) * 18, y: santa.y + Math.sin(a) * 18, vx: Math.cos(a) * s, vy: Math.sin(a) * s,
-      dmg: g.dmg, size: g.size, color: g.color, life: g.range || 1.4, splash: g.splash, trail: !!g.splash });
+      dmg: g.dmg, size: g.size, color: g.color, life: g.range || 1.4, splash: g.splash, trail: !!g.splash,
+      hits: g.pierce ? new Set() : null, bounce: g.bounce || 0, chain: g.chain || 0, flame: !!g.flame, rail: !!g.rail, bell: g.id === 'bells', ghost: powers.rocket > 0 });
   }
-  sfx.shoot(g);
+  if (!g.flame || Math.random() < .25) sfx.shoot(g);
   if (g.ammo !== Infinity) {
     g.ammo--;
     if (g.ammo <= 0) {
@@ -641,9 +708,37 @@ function fire(g) {
     updateHud();
   }
 }
-function hitElf(e, dmg, vx, vy) {
+function chainZap(first, b) {
+  zaps.push({ x1: santa.x, y1: santa.y, x2: first.x, y2: first.y, life: .18 });
+  let cur = first; const done = new Set([first]);
+  for (let k = 0; k < b.chain; k++) {
+    let best = null, bd = 170;
+    for (const e of elves) if (!done.has(e) && e.hp > 0) { const d = Math.hypot(e.x - cur.x, e.y - cur.y); if (d < bd && lineOfSight(cur.x, cur.y, e.x, e.y)) { bd = d; best = e; } }
+    if (!best) break;
+    zaps.push({ x1: cur.x, y1: cur.y, x2: best.x, y2: best.y, life: .18 });
+    hitElf(best, b.dmg * .8, best.x - cur.x, best.y - cur.y); done.add(best); cur = best;
+  }
+}
+function landSanta() {
+  const tx = Math.floor(santa.x / T), ty = Math.floor(santa.y / T);
+  let best = { x: 1, y: 1 }, bd = 1e9;
+  for (let y = 1; y < GH - 1; y++) for (let x = 1; x < GW - 1; x++) if (!grid[y][x]) { const d = (x - tx) ** 2 + (y - ty) ** 2; if (d < bd) { bd = d; best = { x, y }; } }
+  santa.x = tc(best.x); santa.y = tc(best.y); santa.z = 0; santa.cur = [0, 0]; santa.want = [0, 0]; santa.inv = Math.max(santa.inv, 1);
+  burst(santa.x, santa.y + 14, '#e9f5ff', 16); toast('🪂 Santa landed! Swipe to run', '#ffb02e');
+}
+function hoHoBomb() {
+  shake = 18; sfx.boom(); setTimeout(sfx.boom, 120);
+  flashT = .35;
+  for (const e of elves) {
+    if (Math.hypot(e.x - santa.x, e.y - santa.y) > T * 8) continue;
+    if (e.type === 'boss') hitElf(e, 10, e.x - santa.x, e.y - santa.y); else e.hp = 0;
+  }
+  for (let i = 0; i < 40; i++) { const a = Math.random() * 6.28, sp = 100 + Math.random() * 300;
+    parts.push({ x: santa.x, y: santa.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: .8, max: .8, c: ['#ff006e', '#ffd166', '#fff', '#7bd389'][i % 4], s: 8 }); }
+}
+function hitElf(e, dmg, vx, vy, soft) {
   e.hp -= dmg; e.flash = .12;
-  const m = Math.hypot(vx, vy) || 1, kb = e.type === 'boss' ? 35 : e.type === 'brute' ? 90 : 220;
+  const m = Math.hypot(vx, vy) || 1, kb = soft ? 25 : e.type === 'boss' ? 35 : e.type === 'brute' ? 90 : 220;
   if (e.type === 'boss') updateBossBar();
   e.kx = vx / m * kb; e.ky = vy / m * kb;
   burst(e.x, e.y, '#ffffff', 3);
@@ -657,18 +752,25 @@ function explode(x, y, b) {
 function killElf(e) {
   kills++; levelKills++; st.kills++;
   santa.combo = santa.comboT > 0 ? santa.combo + 1 : 1; santa.comboT = 2.5; st.combo = Math.max(st.combo, santa.combo);
-  const mult = Math.min(santa.combo, 5), pts = (e.pts + (e.stomp ? 100 : 0)) * mult;
+  const mult = Math.min(santa.combo, 5), pts = dbl((e.pts + (e.stomp ? 100 : 0)) * mult);
   score += pts; sfx.poof(); shake = Math.max(shake, 3);
   burst(e.x, e.y, '#7bd389', 14); burst(e.x, e.y, '#ffffff', 10);
   floater(e.x, e.y, '+' + pts, '#fff');
   if (santa.combo >= 2) { const c = $('combo'); c.textContent = `x${santa.combo} COMBO!`; c.style.opacity = 1;
     c.style.transform = 'translateX(-50%) scale(1.25)'; setTimeout(() => c.style.transform = 'translateX(-50%) scale(1)', 120); beep(600 + santa.combo * 120, .1, 'triangle', .07); }
+  if (santa.combo === 5) { toast('🔥 ELF RAMPAGE! 🔥', '#ff7b00'); shake = 12; for (let i = 0; i < 4; i++) burst(santa.x, santa.y, ['#ff7b00', '#ffd166', '#ff006e', '#fff'][i], 12); }
+  if (santa.combo === 10) toast('💀 UNSTOPPABLE SANTA! 💀', '#ff006e');
   checkMissions();
+  if (e.type === 'golden') {
+    toast('✨ Golden elf! Treasure! ✨', '#ffd166');
+    for (let i = 0; i < 6; i++) addPickup(e.x + Math.cos(i) * 22, e.y + Math.sin(i) * 22, 'coin');
+    addPickup(e.x, e.y, 'power'); updateHud(); return;
+  }
   if (e.type === 'boss') {
     boss = null; $('bossBar').style.display = 'none'; shake = 16; sfx.win();
     for (let i = 0; i < 4; i++) burst(e.x + (Math.random() - .5) * 40, e.y + (Math.random() - .5) * 40, ['#ffd166', '#ff006e', '#fff', '#7bd389'][i], 20);
     toast('👑 BOSS BUSTED! Run to the chimney 🏠', '#7bd389');
-    addPickup(e.x, e.y, 'heart'); addPickup(e.x + 20, e.y, 'clock');
+    addPickup(e.x, e.y, 'heart'); addPickup(e.x + 20, e.y, 'clock'); addPickup(e.x - 20, e.y, 'power');
     updateHud(); return;
   }
   const r = Math.random();
@@ -676,11 +778,12 @@ function killElf(e) {
   else if (r < .18) addPickup(e.x, e.y, 'turbo');
   else if (r < .23 && santa.hp < santa.maxHp) addPickup(e.x, e.y, 'heart');
   else if (r < .3) addPickup(e.x, e.y, 'clock');
+  else if (r < .37) addPickup(e.x, e.y, 'power');
   else if (r < .6) addPickup(e.x, e.y, 'coin');
   updateHud();
 }
 function hurtSanta(e) {
-  if (state !== 'play') return;
+  if (state !== 'play' || powers.shield > 0) return;
   santa.hp--; santa.inv = 1.6; st.hits++; renderMissions(); sfx.hurt(); shake = 10;
   const a = Math.atan2(santa.y - e.y, santa.x - e.x);
   e.kx = -Math.cos(a) * 260; e.ky = -Math.sin(a) * 260;
@@ -690,7 +793,14 @@ function hurtSanta(e) {
 }
 function collect(p) {
   sfx.pick();
-  if (p.kind === 'coin') { score += 50; st.coins++; floater(p.x, p.y, '+50', '#ffd166'); }
+  if (p.kind === 'coin') { score += dbl(50); st.coins++; floater(p.x, p.y, '+' + dbl(50), '#ffd166'); }
+  if (p.kind === 'power') {
+    const P = POWERS[p.power]; st.powers++;
+    if (p.power === 'bomb') hoHoBomb();
+    else powers[p.power] = P.dur + (powers[p.power] > 0 ? powers[p.power] : 0);
+    toast(`${P.icon} ${P.name}! ${P.tip}`, P.color); burst(p.x, p.y, P.color, 18);
+    [523, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, .1, 'triangle', .07), i * 60));
+  }
   if (p.kind === 'heart') { santa.hp = Math.min(santa.maxHp, santa.hp + 1); floater(p.x, p.y, '+❤️', '#ff8fa3'); }
   if (p.kind === 'clock') { timeLeft += 15; floater(p.x, p.y, '+15s ⏰', '#4cc9f0'); toast('⏰ +15 seconds!', '#4cc9f0'); }
   if (p.kind === 'turbo') { santa.turbo = 100; floater(p.x, p.y, 'TURBO FULL 🚀', '#ffb703'); }
@@ -742,6 +852,10 @@ function gameOver() {
   setTimeout(() => showOnly('overScreen'), 500);
 }
 function saveBest() { if (score > best) { best = score; try { localStorage.setItem('santasMafiaBest', best); } catch (e) {} } }
+function renderPowers() {
+  $('powers').innerHTML = Object.keys(powers).map(k => { const P = POWERS[k];
+    return `<div class="pw">${P.icon}<div class="pbar"><div style="width:${Math.max(0, powers[k] / P.dur * 100)}%;background:${P.color}"></div></div></div>`; }).join('');
+}
 function updateTimer() {
   const t = Math.max(0, Math.ceil(timeLeft));
   $('timer').textContent = t >= 60 ? `${t / 60 | 0}:${String(t % 60).padStart(2, '0')}` : t;
@@ -791,13 +905,17 @@ function drawSanta() {
   ctx.fillStyle = '#333'; ctx.fillRect(6, -3, g.id === 'bazooka' ? 26 : g.id === 'shotgun' ? 22 : 16, 6);
   ctx.fillStyle = g.color; ctx.fillRect(g.id === 'bazooka' ? 26 : g.id === 'shotgun' ? 22 : 16, -3, 5, 6);
   ctx.restore();
+  if (powers.shield > 0) { ctx.save(); ctx.translate(s.x, s.y - s.z); ctx.rotate(time * 3); ctx.strokeStyle = '#ffd84a'; ctx.lineWidth = 3;
+    ctx.setLineDash([8, 6]); ctx.beginPath(); ctx.arc(0, 0, 27, 0, 6.28); ctx.stroke(); ctx.setLineDash([]);
+    ctx.font = '12px serif'; ctx.textAlign = 'center'; ctx.fillText('⭐', 27, 4); ctx.fillText('⭐', -27, 4); ctx.restore(); }
+  if (powers.magnet > 0) { ctx.strokeStyle = `rgba(122,184,255,${.3 + Math.sin(time * 10) * .2})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(s.x, s.y, 36 + (time * 40 % 20), 0, 6.28); ctx.stroke(); }
   if (s.turboOn) { ctx.strokeStyle = 'rgba(255,183,3,.6)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(s.x, s.y, 22 + Math.sin(time * 30) * 2, 0, 6.28); ctx.stroke(); }
 }
 function drawElf(e) {
   const bob = Math.sin(e.walk) * 1.5, sc = e.r / 13;
   ctx.save(); ctx.translate(e.x, e.y + bob); ctx.scale(sc, sc);
   ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(0, 13, 11, 4, 0, 0, 6.28); ctx.fill();
-  const suit = e.type === 'boss' ? '#111' : e.type === 'runner' ? '#e63946' : e.type === 'brute' ? '#5a189a' : '#2a9d8f';
+  const suit = e.type === 'golden' ? '#ffd166' : e.type === 'boss' ? '#111' : e.type === 'runner' ? '#e63946' : e.type === 'brute' ? '#5a189a' : '#2a9d8f';
   ctx.fillStyle = e.flash > 0 ? '#fff' : suit; ctx.beginPath(); ctx.arc(0, 4, 10, 0, 6.28); ctx.fill();
   ctx.fillStyle = '#ffd6b0';
   ctx.beginPath(); ctx.arc(0, -6, 7, 0, 6.28); ctx.fill();
@@ -810,12 +928,15 @@ function drawElf(e) {
   ctx.fillStyle = e.type === 'runner' ? '#ffb703' : '#1b4332';
   ctx.beginPath(); ctx.moveTo(-8, -10); ctx.lineTo(8, -10); ctx.lineTo(3 + Math.sin(e.walk) * 2, -24); ctx.fill();
   ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(3 + Math.sin(e.walk) * 2, -24, 2.5, 0, 6.28); ctx.fill();
+  if (e.type === 'golden') { ctx.fillStyle = `rgba(255,255,255,${.5 + Math.sin(time * 12) * .5})`; ctx.fillRect(-12, -2, 3, 3); ctx.fillRect(10, 6, 3, 3); }
   if (e.type === 'boss') {   // gold crown + gold chain
     ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.moveTo(-8, -12); ctx.lineTo(-8, -20); ctx.lineTo(-4, -15); ctx.lineTo(0, -22);
     ctx.lineTo(4, -15); ctx.lineTo(8, -20); ctx.lineTo(8, -12); ctx.fill();
     ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, 1, 6, .2, 2.9); ctx.stroke();
   }
   ctx.restore();
+  if (powers.freeze > 0) { ctx.fillStyle = 'rgba(190,235,255,.55)'; ctx.beginPath(); ctx.arc(e.x, e.y, e.r + 5, 0, 6.28); ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke(); }
   if (e.maxHp > 1 && e.hp < e.maxHp) {
     ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(e.x - 14, e.y - e.r - 16, 28, 4);
     ctx.fillStyle = '#7bd389'; ctx.fillRect(e.x - 14, e.y - e.r - 16, 28 * Math.max(0, e.hp / e.maxHp), 4);
@@ -841,6 +962,11 @@ function drawPickup(p) {
     ctx.font = '14px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(GUNS.find(g => g.id === p.gun).icon, 0, -18);
   } else {
     ctx.font = (p.kind === 'coin' ? 16 : 22) + 'px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    if (p.kind === 'power') { const P = POWERS[p.power];
+      ctx.shadowColor = P.color; ctx.shadowBlur = 18 + Math.sin(time * 6) * 8;
+      ctx.globalAlpha = .35; ctx.fillStyle = P.color; ctx.beginPath(); ctx.arc(0, 0, 15, 0, 6.28); ctx.fill(); ctx.globalAlpha = 1;
+      ctx.strokeStyle = P.color; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(0, 0, 15, time * 3, time * 3 + 4.5); ctx.stroke();
+      ctx.shadowBlur = 0; ctx.font = '18px serif'; ctx.fillText(P.icon, 0, 1); ctx.restore(); return; }
     if (p.kind === 'clock') { ctx.shadowColor = '#4cc9f0'; ctx.shadowBlur = 16 + Math.sin(time * 6) * 6;
       ctx.fillStyle = '#4361ee'; ctx.fillRect(-11, -9, 22, 19); ctx.shadowBlur = 0; ctx.fillStyle = '#fff'; ctx.fillRect(-2, -9, 4, 19);
       ctx.font = '15px serif'; ctx.fillText('⏰', 0, -17); ctx.restore(); return; }
@@ -905,7 +1031,17 @@ function draw() {
     elves.forEach(drawElf);
     for (const b of ebullets) { ctx.fillStyle = '#ff006e'; ctx.beginPath(); ctx.arc(b.x, b.y, 7, 0, 6.28); ctx.fill();
       ctx.fillStyle = '#fff'; ctx.fillRect(b.x - 7, b.y - 1.5, 14, 3); }
+    for (const z of zaps) {   // tinsel lightning
+      ctx.strokeStyle = `rgba(255,243,176,${z.life / .18})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(z.x1, z.y1);
+      for (let i = 1; i < 6; i++) ctx.lineTo(z.x1 + (z.x2 - z.x1) * i / 6 + (Math.random() - .5) * 14, z.y1 + (z.y2 - z.y1) * i / 6 + (Math.random() - .5) * 14);
+      ctx.lineTo(z.x2, z.y2); ctx.stroke();
+    }
     for (const b of bullets) {
+      if (b.flame) { ctx.globalAlpha = Math.max(0, b.life / .38) * .8; ctx.fillStyle = b.life > .25 ? '#ffd166' : b.life > .12 ? '#ff7b00' : '#d00000';
+        ctx.beginPath(); ctx.arc(b.x, b.y, b.size, 0, 6.28); ctx.fill(); ctx.globalAlpha = 1; continue; }
+      if (b.rail) { ctx.strokeStyle = b.color; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(b.x - b.vx * .04, b.y - b.vy * .04); ctx.lineTo(b.x, b.y); ctx.stroke();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.stroke(); continue; }
+      if (b.bell) { ctx.font = '13px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🔔', b.x, b.y); continue; }
       ctx.fillStyle = b.color; ctx.beginPath(); ctx.arc(b.x, b.y, b.size, 0, 6.28); ctx.fill();
       if (b.splash) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(b.x - 2, b.y - 2, 2.5, 0, 6.28); ctx.fill(); }
     }
@@ -920,6 +1056,8 @@ function draw() {
     // vignette
     const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .3, W / 2, H / 2, Math.max(W, H) * .75);
     g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.55)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    if (flashT > 0) { ctx.fillStyle = `rgba(255,255,255,${flashT * 2})`; ctx.fillRect(0, 0, W, H); }
+    if (powers.freeze > 0) { ctx.fillStyle = 'rgba(160,220,255,.12)'; ctx.fillRect(0, 0, W, H); }
     if (santa.inv > 1.2 && santa.hp < santa.maxHp && state === 'play') { ctx.fillStyle = `rgba(255,0,0,${Math.min(.25, (santa.inv - 1.2) * .5)})`; ctx.fillRect(0, 0, W, H); }
   }
   // falling snow overlay
@@ -939,7 +1077,7 @@ $('bestTxt').textContent = best ? `🏆 Best score: ${best}` : '';
 showOnly('startScreen');
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 requestAnimationFrame(loop);
-window.__santa = { get s() { return { state, level, score, santa, elves, gifts, pickups, boss, timeLeft, ebullets }; }, setTime(t) { timeLeft = t; } };
+window.__santa = { get s() { return { state, level, score, santa, elves, gifts, pickups, boss, timeLeft, ebullets, powers, bullets, GUNS }; }, setTime(t) { timeLeft = t; } };
 })();
 </script>
 </body>
