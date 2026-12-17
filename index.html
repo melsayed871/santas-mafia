@@ -19,7 +19,7 @@
   #hud { position: fixed; left: 0; right: 0; top: 0; padding: calc(env(safe-area-inset-top) + 8px) 12px 0;
     display: flex; gap: 8px; align-items: center; justify-content: space-between; pointer-events: none; flex-wrap: wrap; }
   .pill { background: rgba(10,14,30,.72); border: 2px solid rgba(255,255,255,.15); border-radius: 999px; padding: 5px 10px;
-    font-weight: 800; font-size: 14px; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+    font-weight: 800; font-size: 13px; transition: transform .15s; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
   #powers { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + 56px);
     display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; pointer-events: none; width: 92vw; }
   .pw { display: flex; align-items: center; gap: 5px; background: rgba(10,14,30,.7); border-radius: 999px; padding: 4px 9px; font-size: 15px; }
@@ -41,6 +41,8 @@
   .screen { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column;
     text-align: center; padding: 24px; background: radial-gradient(ellipse at center, rgba(20,30,70,.88), rgba(5,8,20,.96)); }
   .screen.show { display: flex; }
+  .screen { overflow-y: auto; justify-content: safe center; padding-top: calc(env(safe-area-inset-top) + 20px); padding-bottom: calc(env(safe-area-inset-bottom) + 20px); }
+  .how { font-size: 14px; }
   h1 { font-size: clamp(40px, 11vw, 84px); margin: 0 0 4px; line-height: 1; color: #ff4d4d;
     text-shadow: 0 4px 0 #7a0000, 0 0 30px rgba(255,80,80,.5); letter-spacing: 1px; }
   h2 { font-size: clamp(28px, 7vw, 48px); margin: 0 0 8px; }
@@ -50,6 +52,11 @@
   .big { font-size: 26px; font-weight: 900; color: #fff; background: linear-gradient(180deg,#2ecc71,#1b8a4b); border: none;
     border-radius: 999px; padding: 18px 46px; box-shadow: 0 6px 0 #0f5a30, 0 0 30px rgba(46,204,113,.45); cursor: pointer;
     animation: pulse 1.2s ease-in-out infinite; }
+  #worlds { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 18px; max-width: 420px; }
+  .wbtn { border: 2px solid rgba(255,255,255,.25); background: rgba(255,255,255,.08); color: #fff; border-radius: 14px; padding: 8px 10px;
+    font-weight: 800; font-size: 13px; min-width: 70px; cursor: pointer; }
+  .wbtn b { display: block; font-size: 22px; }
+  .wbtn:disabled { opacity: .35; }
   .big.alt { font-size: 18px; padding: 12px 30px; margin-top: 14px; background: linear-gradient(180deg,#4895ef,#3a0ca3);
     box-shadow: 0 5px 0 #240b6e; animation: none; }
   .big.alt:active { box-shadow: 0 2px 0 #240b6e; }
@@ -71,7 +78,7 @@
   #jumpBtn { position: fixed; left: calc(env(safe-area-inset-left) + 16px); bottom: calc(env(safe-area-inset-bottom) + 18px);
     width: 88px; height: 88px; background: radial-gradient(circle at 35% 30%, #80ed99, #2d6a4f); font-size: 30px; }
   #jumpBtn small { font-size: 11px; margin-top: 3px; }
-  #combo { position: fixed; left: 50%; top: 32%; transform: translateX(-50%); font-size: 44px; font-weight: 900; color: #ffbe0b;
+  #combo { position: fixed; left: 50%; top: 32%; transform: translateX(-50%); font-size: 40px; white-space: nowrap; font-weight: 900; color: #ffbe0b;
     text-shadow: 0 4px 0 #9c4a00; pointer-events: none; opacity: 0; transition: opacity .2s, transform .15s; }
   #pauseBtn { position: fixed; right: calc(env(safe-area-inset-right) + 10px); top: calc(env(safe-area-inset-top) + 50px);
     width: 44px; height: 44px; border-radius: 12px; background: rgba(10,14,30,.6); border: 2px solid rgba(255,255,255,.2);
@@ -94,13 +101,16 @@
 <button id="pauseBtn" aria-label="Pause">⏸</button>
 <div id="missions"></div>
 <div id="combo"></div>
-<div id="bossBar">👑 BOSS ELF <span id="bossHp"></span><div class="track"><div id="bossFill"></div></div></div>
+<div id="bossBar"><span id="bossName">👑 BOSS ELF</span> <span id="bossHp"></span><div class="track"><div id="bossFill"></div></div></div>
 <div id="toast"></div>
 
 <div class="screen show" id="startScreen">
   <h1>SANTA'S MAFIA</h1>
   <div class="tag">The Boss is back. The elves went rogue. 🎩🎅</div>
-  <div class="how">
+  <button class="big" id="playBtn">▶ PLAY</button>
+  <div id="worlds"></div>
+  <div style="margin-top:12px;opacity:.7" id="bestTxt"></div>
+  <details class="how" style="margin-top:18px"><summary style="font-weight:900;cursor:pointer;color:#ffd166">📖 How to play (tap)</summary>
     👆 <b>Swipe</b> to run that way — Santa keeps running<br>
     ✋ <b>Swipe &amp; hold</b> your finger = 🚀 <b>TURBO</b><br>
     ⚡ <b>Swipe twice</b> the same way = super <b>DASH</b><br>
@@ -112,14 +122,16 @@
     ⏰ <b>Beat the clock!</b> Grab ⏰ time gifts for <b>+15 seconds</b><br>
     🔄 <b>Restart:</b> tap ⏸ (top right) → Restart level or Main menu<br>
     🎯 <b>3 missions</b> every level — finish them for ⭐ stars<br>
+    ❤️ <b>5 lives</b> — grab ❤️ hearts (and every 10 gifts) for extra lives, up to 9!<br>
+    🌍 <b>5 worlds, 15 levels:</b> ❄️ Frozen Maze · 🍭 Candy Factory · 🧸 Toy Workshop · 🌙 Midnight Woods (dark!) · 🎩 Mafia HQ<br>
+    🧝 New elves: ☃️ Sniper · ✂️ Splitter · 🥷 Ninja · 👻 Ghost · 💣 Bomber<br>
     <span style="opacity:.7">⌨️ Computer: arrows move · Space jump · Shift turbo · Q/E or 1–8 guns</span>
-  </div>
-  <button class="big" id="playBtn">▶ PLAY</button>
-  <div style="margin-top:16px;opacity:.7" id="bestTxt"></div>
+  </details>
+
 </div>
 
 <div class="screen" id="levelScreen">
-  <h2>🏠 Level <span id="lvDone">1</span> cleared!</h2>
+  <h2 id="lvTitle">🏠 Level 1 cleared!</h2>
   <div style="font-size:44px" id="lvStars"></div>
   <div class="stats" id="lvStats"></div>
   <button class="big" id="nextBtn">NEXT LEVEL ▶</button>
@@ -195,6 +207,31 @@ const POWERS = {
   bomb:   { icon: '💣', name: 'Ho-Ho-Ho Bomb', color: '#ff006e', dur: 0, tip: 'boom!' },
 };
 const POWER_KEYS = Object.keys(POWERS);
+// ---------- worlds: 5 themed worlds x 3 levels = 15 levels, then endless Mafia Mode ----------
+const WORLDS = [
+  { name: 'Frozen Maze',    icon: '❄️', wall: '#1d3557', face: '#457b9d', cap: '#e9f5ff', cap2: '#cfe8ff', f1: '#141d38', f2: '#18223f', bg: '#0b1020' },
+  { name: 'Candy Factory',  icon: '🍭', wall: '#7b2cbf', face: '#ff8fab', cap: '#fff0f6', cap2: '#ffc2d1', f1: '#2b1235', f2: '#331540', bg: '#1a0b20' },
+  { name: 'Toy Workshop',   icon: '🧸', wall: '#6f4518', face: '#a47148', cap: '#ffd166', cap2: '#e9c46a', f1: '#2b1d14', f2: '#33231a', bg: '#170f0a' },
+  { name: 'Midnight Woods', icon: '🌙', wall: '#081c15', face: '#2d6a4f', cap: '#d8f3dc', cap2: '#b7e4c7', f1: '#0b0f14', f2: '#0e1319', bg: '#05070a', dark: true },
+  { name: 'Mafia HQ',       icon: '🎩', wall: '#370617', face: '#9d0208', cap: '#ffba08', cap2: '#faa307', f1: '#1a0a0a', f2: '#220d0d', bg: '#0d0505' },
+];
+const worldIndex = lv => Math.floor((lv - 1) / 3) % WORLDS.length;
+const world = () => WORLDS[worldIndex(level)];
+// ---------- elf gang ----------
+const ELF_TYPES = {
+  elf:      { hp: 2, sp: 62,  r: 13, pts: 100, from: 1,  w: 10, suit: '#2a9d8f', hat: '#1b4332' },
+  runner:   { hp: 1, sp: 100, r: 12, pts: 150, from: 2,  w: 4,  suit: '#e63946', hat: '#ffb703', intro: '🏃 Runner Elf — super fast!' },
+  brute:    { hp: 7, sp: 46,  r: 19, pts: 300, from: 3,  w: 2,  suit: '#5a189a', hat: '#1b4332', intro: '💪 Brute Elf — takes lots of hits!' },
+  thrower:  { hp: 2, sp: 55,  r: 13, pts: 200, from: 4,  w: 3,  suit: '#4361ee', hat: '#e9f5ff', intro: '☃️ Snowball Sniper — jump to dodge!' },
+  splitter: { hp: 3, sp: 58,  r: 16, pts: 200, from: 5,  w: 3,  suit: '#f72585', hat: '#7209b7', intro: '✂️ Splitter Elf — splits in two!' },
+  ninja:    { hp: 2, sp: 80,  r: 12, pts: 250, from: 7,  w: 3,  suit: '#222222', hat: '#111111', intro: '🥷 Ninja Elf — teleports next to you!' },
+  ghost:    { hp: 2, sp: 48,  r: 13, pts: 250, from: 10, w: 4,  suit: '#dfe7fd', hat: '#adb5bd', intro: '👻 Ghost Elf — floats through walls!' },
+  bomber:   { hp: 1, sp: 92,  r: 13, pts: 200, from: 13, w: 3,  suit: '#ff7b00', hat: '#111111', intro: '💣 Bomber Elf — shoot it before it blows!' },
+  golden:   { hp: 3, sp: 95,  r: 13, pts: 500, suit: '#ffd166', hat: '#ff006e' },
+  mini:     { hp: 1, sp: 105, r: 9,  pts: 60,  suit: '#f72585', hat: '#7209b7' },
+};
+const MAX_LIVES = 9;
+let maxLevel = (() => { try { return +(localStorage.getItem('santasMafiaMaxLevel') || 1); } catch (e) { return 1; } })();
 let powers = {}, zaps = [], hudTick = 0;
 const dbl = n => (powers.double > 0 ? n * 2 : n);
 
@@ -283,9 +320,9 @@ function openTiles(minDist, fromMap) {
 function takeRandom(arr) { return arr.splice((Math.random() * arr.length) | 0, 1)[0]; }
 
 // ---------- setup ----------
-function newGame() {
-  level = 1; score = 0; kills = 0;
-  santa = { x: tc(1), y: tc(1), r: 15, hp: 3, maxHp: 3, inv: 0, turbo: 100, turboOn: false, cool: 0, dir: 0,
+function newGame(startLv = 1) {
+  level = startLv; score = 0; kills = 0;
+  santa = { x: tc(1), y: tc(1), r: 15, hp: 5, maxHp: 5, giftsTotal: 0, inv: 0, turbo: 100, turboOn: false, cool: 0, dir: 0,
     guns: [{ ...GUNS[0] }], gi: 0, walk: 0, aim: 0, cur: [0, 0], want: [0, 0], jumpT: 0, z: 0, dash: 0, combo: 0, comboT: 0 };
   stars = 0;
   startLevel();
@@ -315,25 +352,31 @@ function startLevel() {
   for (let i = 0; i < 2 && spots.length; i++) { const p = takeRandom(spots); addPickup(tc(p.x), tc(p.y), 'turbo'); }
   for (let i = 0; i < 3 && spots.length; i++) { const p = takeRandom(spots); addPickup(tc(p.x), tc(p.y), 'clock'); }
   for (let i = 0; i < 3 + Math.floor(level / 2) && spots.length; i++) { const p = takeRandom(spots); addPickup(tc(p.x), tc(p.y), 'power'); }
-  if (spots.length) { const p = takeRandom(spots); addPickup(tc(p.x), tc(p.y), 'heart'); }
+  for (let i = 0; i < 2 && spots.length; i++) { const p = takeRandom(spots); addPickup(tc(p.x), tc(p.y), 'heart'); }
   const far = openTiles(7, startMap);
   const nElves = 3 + level * 2;
   for (let i = 0; i < nElves && far.length; i++) spawnElf(takeRandom(far));
   distMap = bfs(1, 1);
   state = 'play'; showOnly(null);
-  toast(`Level ${level} — find ${gifts.length} gifts! 🎁`, '#ffd166');
+  const Wd = world();
+  toast(`${Wd.icon} World ${worldIndex(level) + 1}-${(level - 1) % 3 + 1}: ${Wd.name}${level > 15 ? ' · MAFIA MODE' : ''} — find ${gifts.length} gifts!`, '#ffd166');
+  const newbie = Object.values(ELF_TYPES).find(t => t.from === level && t.intro);
+  if (newbie) setTimeout(() => { if (state === 'play') toast('NEW ELF! ' + newbie.intro, '#ff8fa3'); }, 2200);
   floater(santa.x, santa.y - 30, 'HO HO HO! 🎅', '#ff4d4d');
   updateHud();
 }
 function spawnElf(p) {
-  const r = Math.random(), lv = level;
-  let type = 'elf';
-  if (lv >= 2 && r < .25) type = 'runner';
-  if (lv >= 3 && r > .85) type = 'brute';
-  if (r > .94) type = 'golden';
-  const base = { elf: { hp: 2, sp: 62, r: 13, pts: 100 }, runner: { hp: 1, sp: 100, r: 12, pts: 150 }, brute: { hp: 7, sp: 46, r: 19, pts: 300 }, golden: { hp: 3, sp: 95, r: 13, pts: 500 } }[type];
-  elves.push({ type, x: tc(p.x), y: tc(p.y), tx: p.x, ty: p.y, hp: base.hp, maxHp: base.hp, sp: base.sp + lv * 3, r: base.r,
-    pts: base.pts, flash: 0, kx: 0, ky: 0, walk: Math.random() * 6, prev: null });
+  const pool = Object.entries(ELF_TYPES).filter(([, t]) => t.from && t.from <= level);
+  let total = pool.reduce((a, [, t]) => a + t.w, 0), r = Math.random() * total, type = 'elf';
+  for (const [k, t] of pool) { if ((r -= t.w) < 0) { type = k; break; } }
+  if (Math.random() < .06) type = 'golden';
+  spawnElfAt(type, tc(p.x), tc(p.y));
+}
+function spawnElfAt(type, x, y) {
+  const b = ELF_TYPES[type], hard = Math.min(level, 20);
+  elves.push({ type, x, y, tx: Math.floor(x / T), ty: Math.floor(y / T), hp: b.hp, maxHp: b.hp, sp: b.sp + hard * 3, r: b.r,
+    pts: b.pts, flash: 0, kx: 0, ky: 0, walk: Math.random() * 6, prev: null,
+    blinkT: 2 + Math.random() * 3, throwT: 1 + Math.random() * 2, pause: 0 });
 }
 function restartLevel() {
   if (!snap) return newGame();
@@ -341,19 +384,29 @@ function restartLevel() {
   santa.hp = Math.max(1, snap.hp); santa.guns = snap.guns.map(g => ({ ...g })); santa.gi = snap.gi;
   startLevel();
 }
+function renderWorlds() {
+  $('worlds').innerHTML = '<div style="width:100%;opacity:.8;font-size:13px">Pick a world:</div>' + WORLDS.map((w, i) => {
+    const lv = i * 3 + 1, open = maxLevel >= lv;
+    return `<button class="wbtn" data-lv="${lv}" ${open ? '' : 'disabled'}><b>${open ? w.icon : '🔒'}</b>${i + 1}. ${w.name}</button>`; }).join('');
+  $('worlds').querySelectorAll('.wbtn').forEach(b => b.addEventListener('click', () => { audio(); newGame(+b.dataset.lv); }));
+}
 function toMenu() {
+  renderWorlds();
   state = 'menu'; boss = null; $('bossBar').style.display = 'none';
   $('bestTxt').textContent = best ? `🏆 Best score: ${best}` : '';
   showOnly('startScreen');
 }
 function spawnBoss() {
   bossSpawned = true;
-  const hp = 22 + level * 10;
-  boss = { type: 'boss', x: tc(exitT.x), y: tc(exitT.y), tx: exitT.x, ty: exitT.y, hp, maxHp: hp, sp: 52 + level * 4, r: 26,
-    pts: 2000 + level * 500, flash: 0, kx: 0, ky: 0, walk: 0, prev: null, shootT: 2, chase: true };
+  const godfather = level % 15 === 0, worldBoss = level % 3 === 0;
+  const hp = Math.round((22 + Math.min(level, 25) * 10) * (godfather ? 2 : worldBoss ? 1.3 : 1));
+  boss = { type: 'boss', x: tc(exitT.x), y: tc(exitT.y), tx: exitT.x, ty: exitT.y, hp, maxHp: hp, sp: 52 + Math.min(level, 20) * 3, r: godfather ? 32 : worldBoss ? 29 : 26,
+    pts: 2000 + level * 500, flash: 0, kx: 0, ky: 0, walk: 0, prev: null, shootT: 2, chase: true, godfather };
   elves.push(boss);
   burst(boss.x, boss.y, '#ffd166', 30); sfx.boom(); shake = 12;
-  toast('👑 BOSS ELF! Beat him to open the chimney', '#ffd166');
+  const nm = godfather ? '🎩 THE ELF GODFATHER' : worldBoss ? `👑 ${world().name.toUpperCase()} BOSS` : '👑 BOSS ELF';
+  $('bossName').textContent = nm;
+  toast(`${nm}! Beat him to open the chimney`, '#ffd166');
   $('bossBar').style.display = 'block'; updateBossBar();
 }
 function updateBossBar() {
@@ -422,12 +475,12 @@ function jump() {
   santa.jumpT = .62; beep(330, .15, 'square', .05, 500);
 }
 $('pauseBtn').addEventListener('click', pause);
-$('playBtn').addEventListener('click', () => { audio(); newGame(); });
-$('againBtn').addEventListener('click', () => { audio(); newGame(); });
+$('playBtn').addEventListener('click', () => { audio(); newGame(1); });
+$('againBtn').addEventListener('click', () => { audio(); newGame(1); });
 $('nextBtn').addEventListener('click', () => { audio(); level++; startLevel(); });
 $('restartBtn').addEventListener('click', () => { audio(); restartLevel(); });
 $('retryBtn').addEventListener('click', () => { audio(); restartLevel(); });
-$('newGameBtn').addEventListener('click', () => { audio(); newGame(); });
+$('newGameBtn').addEventListener('click', () => { audio(); newGame(1); });
 $('menuBtn').addEventListener('click', toMenu);
 $('menuBtn2').addEventListener('click', toMenu);
 $('resumeBtn').addEventListener('click', () => { state = 'play'; showOnly(null); });
@@ -562,6 +615,27 @@ function update(dt) {
       continue;
     }
     e.walk += dt * 10;
+    if (e.type === 'ghost') {   // floats straight through walls
+      if (e.kx || e.ky) { e.x += e.kx * dt; e.y += e.ky * dt; e.kx *= .86; e.ky *= .86; if (Math.abs(e.kx) + Math.abs(e.ky) < 5) e.kx = e.ky = 0; }
+      else { const dx = santa.x - e.x, dy = santa.y - e.y, d = Math.hypot(dx, dy) || 1;
+        if (d < T * 12) { e.x += dx / d * e.sp * dt; e.y += dy / d * e.sp * dt; } }
+      elfContact(e); continue;
+    }
+    if (e.fuse !== undefined) {   // bomber is about to blow
+      if ((e.fuse -= dt) <= 0) { e.hp = 0; e.blown = true; }
+      continue;
+    }
+    if (e.pause > 0) { e.pause -= dt; elfContact(e); continue; }
+    if (e.type === 'ninja' && !(e.kx || e.ky) && (e.blinkT -= dt) <= 0) { e.blinkT = 3 + Math.random() * 2.5; ninjaBlink(e); }
+    if (e.type === 'thrower' && !(e.kx || e.ky) && (e.throwT -= dt) <= 0) {
+      const d = Math.hypot(santa.x - e.x, santa.y - e.y);
+      if (d < T * 6 && !(powers.rocket > 0) && lineOfSight(e.x, e.y, santa.x, santa.y)) {
+        const a = Math.atan2(santa.y - e.y, santa.x - e.x);
+        ebullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * 235, vy: Math.sin(a) * 235, life: 2.5, snow: true });
+        e.throwT = 2.4; e.pause = .45; beep(500, .08, 'triangle', .04, -200);
+      } else e.throwT = .4;
+    }
+    if (e.type === 'bomber' && Math.hypot(santa.x - e.x, santa.y - e.y) < 48 && !(powers.rocket > 0)) { e.fuse = .6; beep(900, .5, 'square', .03, 600); continue; }
     // knockback
     if (e.kx || e.ky) { moveCircle(e, e.kx * dt, e.ky * dt); e.kx *= .86; e.ky *= .86; if (Math.abs(e.kx) + Math.abs(e.ky) < 5) { e.kx = e.ky = 0; e.tx = Math.floor(e.x / T); e.ty = Math.floor(e.y / T); } continue; }
     const gx = tc(e.tx), gy = tc(e.ty), dx = gx - e.x, dy = gy - e.y, d = Math.hypot(dx, dy);
@@ -582,10 +656,7 @@ function update(dt) {
       e.prev = { x: cx, y: cy }; e.tx = next.x; e.ty = next.y;
     }
     // hit santa
-    if (santa.jumpT <= 0 && !(powers.rocket > 0) && Math.hypot(e.x - santa.x, e.y - santa.y) < e.r + santa.r - 3) {
-      if (powers.shield > 0) { if (e.type !== 'boss') { e.hp = 0; burst(e.x, e.y, '#ffd84a', 12); } else if (!e.kx) hitElf(e, 1, e.x - santa.x, e.y - santa.y); }
-      else if (santa.inv <= 0) hurtSanta(e);
-    }
+    elfContact(e);
   }
 
   // --- boss throws candy bombs ---
@@ -594,8 +665,8 @@ function update(dt) {
     const bd = Math.hypot(santa.x - boss.x, santa.y - boss.y);
     if (boss.shootT <= 0 && bd < T * 8 && lineOfSight(boss.x, boss.y, santa.x, santa.y)) {
       boss.shootT = Math.max(.9, 2 - level * .1);
-      const a = Math.atan2(santa.y - boss.y, santa.x - boss.x), n = level >= 3 ? 3 : 1;
-      for (let i = 0; i < n; i++) { const aa = a + (n > 1 ? (i - 1) * .3 : 0);
+      const a = Math.atan2(santa.y - boss.y, santa.x - boss.x), n = boss.godfather ? 5 : level >= 3 ? 3 : 1;
+      for (let i = 0; i < n; i++) { const aa = a + (n > 1 ? (i - (n - 1) / 2) * .3 : 0);
         ebullets.push({ x: boss.x, y: boss.y, vx: Math.cos(aa) * 210, vy: Math.sin(aa) * 210, life: 3 }); }
       beep(220, .12, 'sawtooth', .05, 200);
     }
@@ -635,8 +706,10 @@ function update(dt) {
     }
   }
   bullets = bullets.filter(b => b.life > 0);
-  const dead = elves.filter(e => e.hp <= 0);
-  if (dead.length) { dead.forEach(killElf); elves = elves.filter(e => e.hp > 0); }
+  // handle deaths in waves: a bomber's blast can take out more elves (or the boss) while we process this one
+  for (let dead, guard = 0; (dead = elves.filter(e => e.hp <= 0 && !e.gone)).length && guard < 20; guard++)
+    dead.forEach(e => { e.gone = true; killElf(e); });
+  elves = elves.filter(e => !e.gone);
 
   // --- respawn elves over time to keep it lively ---
   spawnTimer -= dt;
@@ -646,7 +719,7 @@ function update(dt) {
     if (elves.length < cap) {
       const sx = Math.floor(santa.x / T), sy = Math.floor(santa.y / T);
       const far = openTiles(9, bfs(sx, sy));
-      if (far.length) { const p = takeRandom(far); spawnElf(p); burst(tc(p.x), tc(p.y), '#7bd389', 12); }
+      if (far.length && state === 'play') { const p = takeRandom(far); spawnElf(p); burst(tc(p.x), tc(p.y), '#7bd389', 12); }
     }
   }
 
@@ -656,6 +729,7 @@ function update(dt) {
     if (!g.got && Math.hypot(g.x - santa.x, g.y - santa.y) < 26) {
       g.got = true; score += dbl(250); sfx.gift(); burst(g.x, g.y, `hsl(${g.hue},90%,60%)`, 16);
       floater(g.x, g.y, `+${dbl(250)} 🎁`, '#ffd166');
+      if (++santa.giftsTotal % 10 === 0) gainLife(g.x, g.y - 20, `${santa.giftsTotal} gifts!`);
       const left = gifts.filter(x => !x.got).length;
       if (left === 0) spawnBoss();
       updateHud();
@@ -708,6 +782,29 @@ function fire(g) {
     updateHud();
   }
 }
+function elfContact(e) {
+  if (santa.jumpT > 0 || powers.rocket > 0 || Math.hypot(e.x - santa.x, e.y - santa.y) >= e.r + santa.r - 3) return;
+  if (e.type === 'bomber') { if (e.fuse === undefined) e.fuse = .35; return; }
+  if (powers.shield > 0) { if (e.type !== 'boss') { e.hp = 0; burst(e.x, e.y, '#ffd84a', 12); } else if (!e.kx) hitElf(e, 1, e.x - santa.x, e.y - santa.y); }
+  else if (santa.inv <= 0) hurtSanta(e);
+}
+function ninjaBlink(e) {
+  const sx = Math.floor(santa.x / T), sy = Math.floor(santa.y / T), spots = [];
+  for (let y = sy - 4; y <= sy + 4; y++) for (let x = sx - 4; x <= sx + 4; x++)
+    if (!isWall(x, y) && distMap[y] && distMap[y][x] >= 2 && distMap[y][x] <= 4) spots.push({ x, y });
+  if (!spots.length) return;
+  const p = spots[(Math.random() * spots.length) | 0];
+  burst(e.x, e.y, '#555', 14);
+  e.x = tc(p.x); e.y = tc(p.y); e.tx = p.x; e.ty = p.y; e.prev = null; e.pause = .35;
+  burst(e.x, e.y, '#888', 14); beep(1200, .1, 'sine', .04, -900);
+}
+function elfBlast(x, y, hurtsSanta) {
+  sfx.boom(); shake = Math.max(shake, 10);
+  for (let i = 0; i < 24; i++) { const a = Math.random() * 6.28, sp = 60 + Math.random() * 200;
+    parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: .55, max: .55, c: ['#ff7b00', '#ffd166', '#d00000', '#333'][i % 4], s: 7 }); }
+  for (const o of elves) if (o.hp > 0 && Math.hypot(o.x - x, o.y - y) < 85) hitElf(o, 3, o.x - x, o.y - y);
+  if (hurtsSanta && Math.hypot(santa.x - x, santa.y - y) < 70 && santa.jumpT <= 0 && !(powers.rocket > 0) && santa.inv <= 0) hurtSanta({ x, y });
+}
 function chainZap(first, b) {
   zaps.push({ x1: santa.x, y1: santa.y, x2: first.x, y2: first.y, life: .18 });
   let cur = first; const done = new Set([first]);
@@ -750,6 +847,9 @@ function explode(x, y, b) {
   for (const e of elves) { const d = Math.hypot(e.x - x, e.y - y); if (d < b.splash) hitElf(e, b.dmg * (1 - d / b.splash * .5), e.x - x, e.y - y); }
 }
 function killElf(e) {
+  if (e.blown) { elfBlast(e.x, e.y, true); return; }   // it blew itself up: no points
+  if (e.type === 'bomber') elfBlast(e.x, e.y, false); // shot it: the blast hurts only elves
+  if (e.type === 'splitter') { spawnElfAt('mini', e.x - 10, e.y); spawnElfAt('mini', e.x + 10, e.y); }
   kills++; levelKills++; st.kills++;
   santa.combo = santa.comboT > 0 ? santa.combo + 1 : 1; santa.comboT = 2.5; st.combo = Math.max(st.combo, santa.combo);
   const mult = Math.min(santa.combo, 5), pts = dbl((e.pts + (e.stomp ? 100 : 0)) * mult);
@@ -764,7 +864,7 @@ function killElf(e) {
   if (e.type === 'golden') {
     toast('✨ Golden elf! Treasure! ✨', '#ffd166');
     for (let i = 0; i < 6; i++) addPickup(e.x + Math.cos(i) * 22, e.y + Math.sin(i) * 22, 'coin');
-    addPickup(e.x, e.y, 'power'); updateHud(); return;
+    addPickup(e.x, e.y, 'power'); addPickup(e.x, e.y + 22, 'heart'); updateHud(); return;
   }
   if (e.type === 'boss') {
     boss = null; $('bossBar').style.display = 'none'; shake = 16; sfx.win();
@@ -776,10 +876,17 @@ function killElf(e) {
   const r = Math.random();
   if (r < .1) addPickup(e.x, e.y, 'crate');
   else if (r < .18) addPickup(e.x, e.y, 'turbo');
-  else if (r < .23 && santa.hp < santa.maxHp) addPickup(e.x, e.y, 'heart');
+  else if (r < .23) addPickup(e.x, e.y, 'heart');
   else if (r < .3) addPickup(e.x, e.y, 'clock');
   else if (r < .37) addPickup(e.x, e.y, 'power');
   else if (r < .6) addPickup(e.x, e.y, 'coin');
+  updateHud();
+}
+function gainLife(x, y, why) {
+  if (santa.hp >= MAX_LIVES) { score += 500; floater(x, y, '+500 (max lives)', '#ff8fa3'); return; }
+  santa.hp++; floater(x, y, '+1 ❤️', '#ff8fa3'); toast(`❤️ ${why} Santa has ${santa.hp} lives`, '#ff8fa3');
+  [660, 880, 1320].forEach((f, i) => setTimeout(() => beep(f, .12, 'triangle', .08), i * 70));
+  const h = $('hearts'); h.style.transform = 'scale(1.3)'; setTimeout(() => h.style.transform = '', 200);
   updateHud();
 }
 function hurtSanta(e) {
@@ -801,7 +908,7 @@ function collect(p) {
     toast(`${P.icon} ${P.name}! ${P.tip}`, P.color); burst(p.x, p.y, P.color, 18);
     [523, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, .1, 'triangle', .07), i * 60));
   }
-  if (p.kind === 'heart') { santa.hp = Math.min(santa.maxHp, santa.hp + 1); floater(p.x, p.y, '+❤️', '#ff8fa3'); }
+  if (p.kind === 'heart') gainLife(p.x, p.y, 'Extra life!');
   if (p.kind === 'clock') { timeLeft += 15; floater(p.x, p.y, '+15s ⏰', '#4cc9f0'); toast('⏰ +15 seconds!', '#4cc9f0'); }
   if (p.kind === 'turbo') { santa.turbo = 100; floater(p.x, p.y, 'TURBO FULL 🚀', '#ffb703'); }
   if (p.kind === 'crate') {
@@ -831,7 +938,7 @@ function checkMissions() {
   renderMissions();
 }
 function renderMissions() {
-  const html = `<b>🎯 Level ${level} missions</b><br>` + missions.map(m =>
+  const html = `<b>🎯 Level ${level} · ${world().icon} ${world().name}</b><br>` + missions.map(m =>
     `<span class="${m.done ? 'done' : ''}">${m.done ? '✅' : m.icon} ${m.text(m.goal)} <span style="opacity:.7">${m.done ? '' : '· ' + progress(m)}</span></span>`).join('<br>');
   $('missions').innerHTML = html; $('pauseMissions').innerHTML = html;
 }
@@ -842,7 +949,11 @@ function levelDone() {
   state = 'level'; sfx.win();
   const bonus = Math.max(0, Math.round(1500 - levelTime * 10)) + santa.hp * 200;
   score += bonus; saveBest();
-  $('lvDone').textContent = level;
+  maxLevel = Math.max(maxLevel, level + 1); try { localStorage.setItem('santasMafiaMaxLevel', maxLevel); } catch (e) {}
+  const nextW = WORLDS[worldIndex(level + 1)];
+  $('lvTitle').innerHTML = level % 15 === 0 ? '🏆 YOU BEAT THE ELF MAFIA! 🏆<br><span style="font-size:.55em">Keep going in Mafia Mode…</span>'
+    : level % 3 === 0 ? `🌍 ${world().icon} ${world().name} cleared!<br><span style="font-size:.55em">Next world: ${nextW.icon} ${nextW.name}</span>`
+    : `🏠 Level ${level} cleared!`;
   $('lvStats').innerHTML = `🧝 Elves busted: <b>${levelKills}</b><br>⏱️ Time: <b>${levelTime.toFixed(1)}s</b><br>🎯 Missions: <b>${got}/3</b><br>💰 Bonus: <b>+${bonus}</b><br>⭐ Score: <b>${score}</b>`;
   showOnly('levelScreen'); updateHud();
 }
@@ -863,7 +974,8 @@ function updateTimer() {
 }
 function updateHud() {
   if (!santa) return;
-  $('hearts').textContent = '❤️'.repeat(Math.max(0, santa.hp)) + '🤍'.repeat(santa.maxHp - Math.max(0, santa.hp));
+  const hp = Math.max(0, santa.hp);
+  $('hearts').textContent = hp <= 5 ? '❤️'.repeat(hp) + '🤍'.repeat(5 - hp) : '❤️'.repeat(5) + '+' + (hp - 5);
   const total = gifts.filter(g => !g.got).length;
   $('gifts').textContent = total ? `${total} left` : boss ? 'BOSS 👑' : 'GO 🏠';
   $('score').textContent = score;
@@ -912,11 +1024,15 @@ function drawSanta() {
   if (s.turboOn) { ctx.strokeStyle = 'rgba(255,183,3,.6)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(s.x, s.y, 22 + Math.sin(time * 30) * 2, 0, 6.28); ctx.stroke(); }
 }
 function drawElf(e) {
-  const bob = Math.sin(e.walk) * 1.5, sc = e.r / 13;
+  const bob = Math.sin(e.walk) * 1.5, sc = e.r / 13 * (e.fuse !== undefined ? 1 + Math.sin(time * 40) * .12 : 1);
+  const TY = ELF_TYPES[e.type] || ELF_TYPES.elf;
   ctx.save(); ctx.translate(e.x, e.y + bob); ctx.scale(sc, sc);
+  if (e.type === 'ghost') ctx.globalAlpha = .55 + Math.sin(time * 4 + e.walk) * .15;
   ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(0, 13, 11, 4, 0, 0, 6.28); ctx.fill();
-  const suit = e.type === 'golden' ? '#ffd166' : e.type === 'boss' ? '#111' : e.type === 'runner' ? '#e63946' : e.type === 'brute' ? '#5a189a' : '#2a9d8f';
-  ctx.fillStyle = e.flash > 0 ? '#fff' : suit; ctx.beginPath(); ctx.arc(0, 4, 10, 0, 6.28); ctx.fill();
+  const suit = e.type === 'boss' ? '#111' : TY.suit;
+  if (e.type === 'bomber') { ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(-9, -1, 7, 0, 6.28); ctx.fill();
+    ctx.fillStyle = Math.random() < .5 ? '#ffd166' : '#ff006e'; ctx.fillRect(-13, -11, 3, 3); }
+  ctx.fillStyle = e.flash > 0 || (e.fuse !== undefined && Math.sin(time * 40) > 0) ? '#fff' : suit; ctx.beginPath(); ctx.arc(0, 4, 10, 0, 6.28); ctx.fill();
   ctx.fillStyle = '#ffd6b0';
   ctx.beginPath(); ctx.arc(0, -6, 7, 0, 6.28); ctx.fill();
   ctx.beginPath(); ctx.moveTo(-7, -7); ctx.lineTo(-13, -11); ctx.lineTo(-6, -4); ctx.fill();
@@ -925,7 +1041,11 @@ function drawElf(e) {
   ctx.fillStyle = '#111'; ctx.fillRect(-4, -7, 2.5, 2.5); ctx.fillRect(1.5, -7, 2.5, 2.5);
   ctx.strokeStyle = '#111'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(-5, -10); ctx.lineTo(-1, -8.5); ctx.moveTo(5, -10); ctx.lineTo(1, -8.5); ctx.stroke();
   // hat
-  ctx.fillStyle = e.type === 'runner' ? '#ffb703' : '#1b4332';
+  if (e.type === 'ninja') { ctx.fillStyle = '#111'; ctx.fillRect(-8, -10, 16, 5); ctx.fillStyle = '#fff'; ctx.fillRect(-4, -8, 2.5, 1.5); ctx.fillRect(1.5, -8, 2.5, 1.5);
+    ctx.fillStyle = '#d00000'; ctx.fillRect(7, -10, 6, 2); }
+  if (e.type === 'thrower') { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(11, 2, 4, 0, 6.28); ctx.fill(); }
+  if (e.type === 'splitter') { ctx.fillStyle = '#7209b7'; ctx.beginPath(); ctx.arc(0, 4, 10, -1.57, 1.57); ctx.fill(); }
+  ctx.fillStyle = e.type === 'boss' ? '#1b4332' : TY.hat;
   ctx.beginPath(); ctx.moveTo(-8, -10); ctx.lineTo(8, -10); ctx.lineTo(3 + Math.sin(e.walk) * 2, -24); ctx.fill();
   ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(3 + Math.sin(e.walk) * 2, -24, 2.5, 0, 6.28); ctx.fill();
   if (e.type === 'golden') { ctx.fillStyle = `rgba(255,255,255,${.5 + Math.sin(time * 12) * .5})`; ctx.fillRect(-12, -2, 3, 3); ctx.fillRect(10, 6, 3, 3); }
@@ -975,15 +1095,16 @@ function drawPickup(p) {
   ctx.restore();
 }
 function drawMaze(x0, y0, x1, y1) {
+  const Wc = world();
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     const px = x * T, py = y * T;
     if (isWall(x, y)) {
-      ctx.fillStyle = '#1d3557'; ctx.fillRect(px, py, T, T);
-      ctx.fillStyle = '#457b9d'; ctx.fillRect(px + 3, py + 3, T - 6, T - 10);
-      ctx.fillStyle = '#e9f5ff'; ctx.fillRect(px, py, T, 8);           // snow cap
-      ctx.fillStyle = '#cfe8ff'; ctx.beginPath(); ctx.arc(px + 12, py + 8, 5, 0, 3.14); ctx.arc(px + 34, py + 8, 6, 0, 3.14); ctx.fill();
+      ctx.fillStyle = Wc.wall; ctx.fillRect(px, py, T, T);
+      ctx.fillStyle = Wc.face; ctx.fillRect(px + 3, py + 3, T - 6, T - 10);
+      ctx.fillStyle = Wc.cap; ctx.fillRect(px, py, T, 8);           // snow / icing cap
+      ctx.fillStyle = Wc.cap2; ctx.beginPath(); ctx.arc(px + 12, py + 8, 5, 0, 3.14); ctx.arc(px + 34, py + 8, 6, 0, 3.14); ctx.fill();
     } else {
-      ctx.fillStyle = (x + y) % 2 ? '#141d38' : '#18223f'; ctx.fillRect(px, py, T, T);
+      ctx.fillStyle = (x + y) % 2 ? Wc.f1 : Wc.f2; ctx.fillRect(px, py, T, T);
     }
   }
   // chimney exit
@@ -1017,7 +1138,7 @@ let snow = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(
 
 function draw() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.fillStyle = '#0b1020'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = grid ? world().bg : '#0b1020'; ctx.fillRect(0, 0, W, H);
   if (santa && grid) {
     const sx = (Math.random() - .5) * shake, sy = (Math.random() - .5) * shake;
     const camX = santa.x - W / 2 / zoom, camY = santa.y - H / 2 / zoom;
@@ -1029,7 +1150,9 @@ function draw() {
     if (boss) { ctx.strokeStyle = `rgba(255,209,102,${.4 + Math.sin(time * 8) * .25})`; ctx.lineWidth = 4;
       ctx.beginPath(); ctx.arc(boss.x, boss.y, boss.r + 10, 0, 6.28); ctx.stroke(); }
     elves.forEach(drawElf);
-    for (const b of ebullets) { ctx.fillStyle = '#ff006e'; ctx.beginPath(); ctx.arc(b.x, b.y, 7, 0, 6.28); ctx.fill();
+    for (const b of ebullets) {
+      if (b.snow) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(b.x, b.y, 6, 0, 6.28); ctx.fill(); ctx.strokeStyle = '#8ecae6'; ctx.lineWidth = 2; ctx.stroke(); continue; }
+      ctx.fillStyle = '#ff006e'; ctx.beginPath(); ctx.arc(b.x, b.y, 7, 0, 6.28); ctx.fill();
       ctx.fillStyle = '#fff'; ctx.fillRect(b.x - 7, b.y - 1.5, 14, 3); }
     for (const z of zaps) {   // tinsel lightning
       ctx.strokeStyle = `rgba(255,243,176,${z.life / .18})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(z.x1, z.y1);
@@ -1053,12 +1176,17 @@ function draw() {
     for (const f of floaters) { ctx.globalAlpha = Math.min(1, f.life * 2); ctx.fillStyle = '#000'; ctx.fillText(f.t, f.x + 1, f.y + 1); ctx.fillStyle = f.c; ctx.fillText(f.t, f.x, f.y); }
     ctx.globalAlpha = 1;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (world().dark && !(powers.rocket > 0)) {   // Midnight Woods: Santa's lantern only lights a small circle
+      const cxs = W / 2, cys = H / 2, r0 = T * 2.3 * zoom, r1 = T * 4.3 * zoom;
+      const dg = ctx.createRadialGradient(cxs, cys, r0, cxs, cys, r1);
+      dg.addColorStop(0, 'rgba(0,0,0,0)'); dg.addColorStop(1, 'rgba(0,0,0,.93)'); ctx.fillStyle = dg; ctx.fillRect(0, 0, W, H);
+    }
     // vignette
     const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .3, W / 2, H / 2, Math.max(W, H) * .75);
     g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.55)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     if (flashT > 0) { ctx.fillStyle = `rgba(255,255,255,${flashT * 2})`; ctx.fillRect(0, 0, W, H); }
     if (powers.freeze > 0) { ctx.fillStyle = 'rgba(160,220,255,.12)'; ctx.fillRect(0, 0, W, H); }
-    if (santa.inv > 1.2 && santa.hp < santa.maxHp && state === 'play') { ctx.fillStyle = `rgba(255,0,0,${Math.min(.25, (santa.inv - 1.2) * .5)})`; ctx.fillRect(0, 0, W, H); }
+    if (santa.inv > 1.2 && santa.inv < 1.7 && state === 'play') { ctx.fillStyle = `rgba(255,0,0,${Math.min(.25, (santa.inv - 1.2) * .5)})`; ctx.fillRect(0, 0, W, H); }
   }
   // falling snow overlay
   ctx.fillStyle = 'rgba(255,255,255,.75)';
@@ -1074,10 +1202,11 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 $('bestTxt').textContent = best ? `🏆 Best score: ${best}` : '';
+renderWorlds();
 showOnly('startScreen');
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 requestAnimationFrame(loop);
-window.__santa = { get s() { return { state, level, score, santa, elves, gifts, pickups, boss, timeLeft, ebullets, powers, bullets, GUNS }; }, setTime(t) { timeLeft = t; } };
+window.__santa = { get s() { return { state, level, score, santa, elves, gifts, pickups, boss, timeLeft, ebullets, powers, bullets, GUNS }; }, setTime(t) { timeLeft = t; }, spawn(type, x, y) { spawnElfAt(type, x, y); return elves[elves.length - 1]; }, newGame };
 })();
 </script>
 </body>
