@@ -1,1 +1,1 @@
-{ "menu": null, "play": null, "boss": null }
+{ "menu": "music/menu.mp3", "play": "music/play.mp3", "boss": null }
