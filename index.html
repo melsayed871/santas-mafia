@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0b1020">
+<title>Santa's Mafia</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎅</text></svg>">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: #0b1020; overflow: hidden; touch-action: none;
+    font-family: "Trebuchet MS", "Avenir Next", system-ui, sans-serif; color: #fff; user-select: none; -webkit-user-select: none; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #hud { position: fixed; left: 0; right: 0; top: 0; padding: calc(env(safe-area-inset-top) + 8px) 12px 0;
+    display: flex; gap: 8px; align-items: center; justify-content: space-between; pointer-events: none; flex-wrap: wrap; }
+  .pill { background: rgba(10,14,30,.72); border: 2px solid rgba(255,255,255,.15); border-radius: 999px; padding: 5px 10px;
+    font-weight: 800; font-size: 14px; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  #turboWrap { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + 14px);
+    display: flex; align-items: center; gap: 8px; font-weight: 900; font-size: 12px; color: #ffd166; pointer-events: none;
+    background: rgba(10,14,30,.6); padding: 6px 12px; border-radius: 999px; }
+  #turboBar { width: 150px; height: 10px; background: rgba(255,255,255,.15); border-radius: 6px; overflow: hidden; }
+  #turboFill { height: 100%; width: 100%; background: linear-gradient(90deg,#ffb703,#fb5607); }
+  #controls { position: fixed; right: calc(env(safe-area-inset-right) + 16px); bottom: calc(env(safe-area-inset-bottom) + 18px);
+    display: flex; flex-direction: column; gap: 14px; align-items: flex-end; }
+  .btn { border: 3px solid rgba(255,255,255,.5); border-radius: 50%; color: #fff; font-weight: 900; display: flex;
+    align-items: center; justify-content: center; flex-direction: column; line-height: 1; cursor: pointer; }
+  #turboBtn { width: 92px; height: 92px; background: radial-gradient(circle at 35% 30%, #ffb703, #e85d04); font-size: 30px; }
+  #turboBtn small, #gunBtn small { font-size: 11px; margin-top: 3px; letter-spacing: .5px; }
+  #turboBtn.on { box-shadow: 0 0 24px 6px #ffb703; transform: scale(1.06); }
+  #gunBtn { width: 70px; height: 70px; background: radial-gradient(circle at 35% 30%, #8ecae6, #1d3557); font-size: 26px; }
+  .screen { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column;
+    text-align: center; padding: 24px; background: radial-gradient(ellipse at center, rgba(20,30,70,.88), rgba(5,8,20,.96)); }
+  .screen.show { display: flex; }
+  h1 { font-size: clamp(40px, 11vw, 84px); margin: 0 0 4px; line-height: 1; color: #ff4d4d;
+    text-shadow: 0 4px 0 #7a0000, 0 0 30px rgba(255,80,80,.5); letter-spacing: 1px; }
+  h2 { font-size: clamp(28px, 7vw, 48px); margin: 0 0 8px; }
+  .tag { color: #ffd166; font-weight: 700; margin-bottom: 18px; font-size: 17px; }
+  .how { max-width: 440px; background: rgba(255,255,255,.07); border-radius: 18px; padding: 14px 18px; margin-bottom: 20px;
+    text-align: left; font-size: 15px; line-height: 1.55; }
+  .big { font-size: 26px; font-weight: 900; color: #fff; background: linear-gradient(180deg,#2ecc71,#1b8a4b); border: none;
+    border-radius: 999px; padding: 18px 46px; box-shadow: 0 6px 0 #0f5a30, 0 0 30px rgba(46,204,113,.45); cursor: pointer;
+    animation: pulse 1.2s ease-in-out infinite; }
+  .big:active { transform: translateY(4px); box-shadow: 0 2px 0 #0f5a30; }
+  @keyframes pulse { 50% { transform: scale(1.06); } }
+  .stats { font-size: 20px; margin: 6px 0 20px; line-height: 1.6; }
+  #toast { position: fixed; left: 50%; top: 22%; transform: translateX(-50%); font-size: clamp(22px, 6vw, 36px); font-weight: 900;
+    pointer-events: none; text-shadow: 0 3px 0 rgba(0,0,0,.6); opacity: 0; transition: opacity .25s; white-space: nowrap; }
+  #missions { position: fixed; left: calc(env(safe-area-inset-left) + 10px); top: calc(env(safe-area-inset-top) + 50px);
+    background: rgba(10,14,30,.66); border: 2px solid rgba(255,255,255,.12); border-radius: 14px; padding: 6px 10px;
+    font-size: 12.5px; line-height: 1.5; pointer-events: none; max-width: 62vw; }
+  #missions b { color: #ffd166; }
+  #missions .done { color: #7bd389; text-decoration: line-through; }
+  #jumpBtn { position: fixed; left: calc(env(safe-area-inset-left) + 16px); bottom: calc(env(safe-area-inset-bottom) + 18px);
+    width: 88px; height: 88px; background: radial-gradient(circle at 35% 30%, #80ed99, #2d6a4f); font-size: 30px; }
+  #jumpBtn small { font-size: 11px; margin-top: 3px; }
+  #combo { position: fixed; left: 50%; top: 32%; transform: translateX(-50%); font-size: 44px; font-weight: 900; color: #ffbe0b;
+    text-shadow: 0 4px 0 #9c4a00; pointer-events: none; opacity: 0; transition: opacity .2s, transform .15s; }
+  #pauseBtn { position: fixed; right: calc(env(safe-area-inset-right) + 10px); top: calc(env(safe-area-inset-top) + 50px);
+    width: 44px; height: 44px; border-radius: 12px; background: rgba(10,14,30,.6); border: 2px solid rgba(255,255,255,.2);
+    color: #fff; font-size: 20px; display: none; }
+  @media (hover: hover) and (pointer: fine) { #controls { opacity: .85; } }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud">
+  <div class="pill" id="hearts">❤️❤️❤️</div>
+  <div class="pill">🎁 <span id="gifts">0/0</span></div>
+  <div class="pill">⭐ <span id="score">0</span></div>
+  <div class="pill"><span id="gunIcon">🍬</span><span id="gunAmmo">∞</span></div>
+</div>
+<div id="turboWrap">🚀 TURBO <div id="turboBar"><div id="turboFill"></div></div></div>
+
+<button id="pauseBtn" aria-label="Pause">⏸</button>
+<div id="missions"></div>
+<div id="combo"></div>
+<div id="toast"></div>
+
+<div class="screen show" id="startScreen">
+  <h1>SANTA'S MAFIA</h1>
+  <div class="tag">The Boss is back. The elves went rogue. 🎩🎅</div>
+  <div class="how">
+    👆 <b>Swipe</b> to run that way — Santa keeps running<br>
+    ✋ <b>Swipe &amp; hold</b> your finger = 🚀 <b>TURBO</b><br>
+    ⚡ <b>Swipe twice</b> the same way = super <b>DASH</b><br>
+    ⬆️ <b>Tap</b> to jump — land on elves to <b>STOMP</b> them!<br>
+    🔫 <b>Shooting is automatic</b> — crates 📦 give new guns<br>
+    🎁 <b>Grab every gift</b>, then run to the glowing chimney 🏠<br>
+    🎯 <b>3 missions</b> every level — finish them for ⭐ stars<br>
+    <span style="opacity:.7">⌨️ Computer: arrows move · Space jump · Shift turbo · Q/E guns</span>
+  </div>
+  <button class="big" id="playBtn">▶ PLAY</button>
+  <div style="margin-top:16px;opacity:.7" id="bestTxt"></div>
+</div>
+
+<div class="screen" id="levelScreen">
+  <h2>🏠 Level <span id="lvDone">1</span> cleared!</h2>
+  <div style="font-size:44px" id="lvStars"></div>
+  <div class="stats" id="lvStats"></div>
+  <button class="big" id="nextBtn">NEXT LEVEL ▶</button>
+</div>
+
+<div class="screen" id="overScreen">
+  <h2>💥 The elves got you!</h2>
+  <div class="stats" id="overStats"></div>
+  <button class="big" id="againBtn">🔁 PLAY AGAIN</button>
+</div>
+
+<div class="screen" id="pauseScreen">
+  <h2>⏸ Paused</h2>
+  <div class="how" id="pauseMissions"></div>
+  <button class="big" id="resumeBtn">▶ RESUME</button>
+</div>
+
+<script>
+(() => {
+'use strict';
+const T = 48;                      // tile size in world units
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+const $ = id => document.getElementById(id);
+
+// ---------- audio ----------
+let actx = null;
+function audio() { if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+  if (actx && actx.state === 'suspended') actx.resume(); return actx; }
+function beep(f, d = .08, type = 'square', v = .06, slide = 0) {
+  const a = actx; if (!a) return;
+  const o = a.createOscillator(), g = a.createGain(), t = a.currentTime;
+  o.type = type; o.frequency.setValueAtTime(f, t);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f + slide), t + d);
+  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + d + .02);
+}
+const sfx = {
+  shoot: g => beep(g.snd, .06, 'square', .035, -g.snd * .4),
+  poof: () => { beep(520, .1, 'triangle', .07, 400); beep(260, .14, 'sawtooth', .03, -180); },
+  gift: () => { beep(660, .08, 'triangle', .08); setTimeout(() => beep(990, .12, 'triangle', .08), 70); },
+  hurt: () => beep(160, .3, 'sawtooth', .09, -100),
+  boom: () => { beep(90, .35, 'sawtooth', .1, -60); beep(60, .4, 'square', .05, -30); },
+  pick: () => { beep(440, .07, 'square', .06); setTimeout(() => beep(880, .1, 'square', .06), 60); },
+  win: () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, .16, 'triangle', .09), i * 110)),
+  turbo: () => beep(200, .25, 'sawtooth', .04, 500),
+};
+
+// ---------- guns ----------
+const GUNS = [
+  { id: 'pistol', name: 'Candy Pistol', icon: '🍬', rate: .28, dmg: 1, speed: 560, count: 1, spread: .04, size: 5, color: '#ff4d6d', snd: 880, ammo: Infinity },
+  { id: 'shotgun', name: 'Snowball Shotgun', icon: '❄️', rate: .6, dmg: 1, speed: 500, count: 6, spread: .55, size: 6, color: '#e0fbfc', snd: 300, ammo: 30, range: .45 },
+  { id: 'minigun', name: 'Peppermint Minigun', icon: '🌀', rate: .07, dmg: .55, speed: 680, count: 1, spread: .16, size: 4, color: '#ff006e', snd: 1200, ammo: 160 },
+  { id: 'bazooka', name: 'Ornament Bazooka', icon: '🎄', rate: .9, dmg: 3, speed: 380, count: 1, spread: 0, size: 9, color: '#ffbe0b', snd: 140, ammo: 12, splash: 95 },
+];
+
+// ---------- state ----------
+let W = 0, H = 0, dpr = 1, zoom = 1;
+let grid, GW, GH, exitT, distMap;
+let santa, elves, bullets, parts, pickups, gifts, floaters;
+let level = 1, score = 0, best = (() => { try { return +(localStorage.getItem('santasMafiaBest') || 0); } catch (e) { return 0; } })();
+let stars = 0, lastSwipe = { d: null, t: 0 };
+let state = 'menu', time = 0, flowTimer = 0, spawnTimer = 0, shake = 0, kills = 0, levelKills = 0, levelTime = 0;
+const keys = {};
+let missions = [], st = {};
+const MISSIONS = [
+  { id: 'kills', icon: '🧝', text: n => `Bust ${n} elves`, n: lv => 4 + lv * 2 },
+  { id: 'stomps', icon: '🦶', text: n => `Jump-stomp ${n} elf${n > 1 ? 's' : ''}`, n: lv => 1 + Math.floor(lv / 2) },
+  { id: 'coins', icon: '🪙', text: n => `Collect ${n} coins`, n: lv => 3 + lv },
+  { id: 'combo', icon: '🔥', text: n => `Get a x${n} combo`, n: lv => Math.min(3 + Math.floor(lv / 2), 6) },
+  { id: 'dashes', icon: '🚀', text: n => `Turbo-dash ${n} times`, n: () => 3 },
+  { id: 'crates', icon: '📦', text: n => `Open ${n} gun crate${n > 1 ? 's' : ''}`, n: lv => Math.min(1 + Math.floor(lv / 3), 3) },
+  { id: 'time', icon: '⏱️', text: n => `Escape in under ${n}s`, n: lv => 50 + lv * 15, end: true },
+  { id: 'nohit', icon: '🛡️', text: () => `Don't get hit`, n: () => 0, end: true },
+];
+
+function resize() {
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = innerWidth; H = innerHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  zoom = Math.min(W, H) / (T * 9.5);
+  zoom = Math.max(.55, Math.min(zoom, 1.4));
+}
+addEventListener('resize', resize); resize();
+
+// ---------- maze ----------
+function makeMaze(lv) {
+  const cw = Math.min(6 + lv * 2, 19), ch = Math.min(6 + lv * 2, 19);
+  GW = cw * 2 + 1; GH = ch * 2 + 1;
+  grid = Array.from({ length: GH }, () => new Uint8Array(GW).fill(1));
+  const seen = Array.from({ length: ch }, () => new Uint8Array(cw));
+  const stack = [[0, 0]]; seen[0][0] = 1; grid[1][1] = 0;
+  while (stack.length) {
+    const [cx, cy] = stack[stack.length - 1];
+    const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dy]) => {
+      const nx = cx + dx, ny = cy + dy; return nx >= 0 && ny >= 0 && nx < cw && ny < ch && !seen[ny][nx];
+    });
+    if (!nb.length) { stack.pop(); continue; }
+    const [dx, dy] = nb[(Math.random() * nb.length) | 0];
+    const nx = cx + dx, ny = cy + dy; seen[ny][nx] = 1;
+    grid[cy * 2 + 1 + dy][cx * 2 + 1 + dx] = 0; grid[ny * 2 + 1][nx * 2 + 1] = 0;
+    stack.push([nx, ny]);
+  }
+  // knock out extra walls -> loops, easier to escape elves
+  for (let y = 1; y < GH - 1; y++) for (let x = 1; x < GW - 1; x++) {
+    if (grid[y][x] !== 1) continue;
+    const h = grid[y][x - 1] === 0 && grid[y][x + 1] === 0, v = grid[y - 1][x] === 0 && grid[y + 1][x] === 0;
+    if ((h || v) && Math.random() < .22) grid[y][x] = 0;
+  }
+  // small open plaza at start
+  for (let y = 1; y <= 2; y++) for (let x = 1; x <= 2; x++) grid[y][x] = 0;
+  exitT = { x: GW - 2, y: GH - 2 };
+}
+const isWall = (tx, ty) => tx < 0 || ty < 0 || tx >= GW || ty >= GH || grid[ty][tx] === 1;
+const wallAt = (x, y) => isWall(Math.floor(x / T), Math.floor(y / T));
+const tc = t => t * T + T / 2;
+
+function bfs(sx, sy) {
+  const d = Array.from({ length: GH }, () => new Int16Array(GW).fill(-1));
+  const q = [[sx, sy]]; d[sy][sx] = 0;
+  for (let i = 0; i < q.length; i++) {
+    const [x, y] = q[i];
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = x + dx, ny = y + dy;
+      if (!isWall(nx, ny) && d[ny][nx] < 0) { d[ny][nx] = d[y][x] + 1; q.push([nx, ny]); }
+    }
+  }
+  return d;
+}
+function openTiles(minDist, fromMap) {
+  const out = [];
+  for (let y = 1; y < GH - 1; y++) for (let x = 1; x < GW - 1; x++)
+    if (!grid[y][x] && fromMap[y][x] >= minDist) out.push({ x, y });
+  return out;
+}
+function takeRandom(arr) { return arr.splice((Math.random() * arr.length) | 0, 1)[0]; }
+
+// ---------- setup ----------
+function newGame() {
+  level = 1; score = 0; kills = 0;
+  santa = { x: tc(1), y: tc(1), r: 15, hp: 3, maxHp: 3, inv: 0, turbo: 100, turboOn: false, cool: 0, dir: 0,
+    guns: [{ ...GUNS[0] }], gi: 0, walk: 0, aim: 0, cur: [0, 0], want: [0, 0], jumpT: 0, z: 0, dash: 0, combo: 0, comboT: 0 };
+  stars = 0;
+  startLevel();
+}
+function startLevel() {
+  makeMaze(level);
+  santa.x = tc(1); santa.y = tc(1); santa.inv = 1.5; santa.turbo = 100; santa.cur = [0, 0]; santa.want = [0, 0]; santa.jumpT = 0; santa.z = 0; santa.dash = 0;
+  st = { kills: 0, stomps: 0, coins: 0, combo: 0, dashes: 0, crates: 0, hits: 0 };
+  const pool = MISSIONS.slice(); missions = [];
+  for (let i = 0; i < 3; i++) { const m = takeRandom(pool); missions.push({ ...m, goal: m.n(level), done: false }); }
+  renderMissions();
+  elves = []; bullets = []; parts = []; pickups = []; gifts = []; floaters = [];
+  levelKills = 0; levelTime = 0;
+  const startMap = bfs(1, 1);
+  let spots = openTiles(3, startMap).filter(p => !(p.x === exitT.x && p.y === exitT.y));
+  const nGifts = Math.min(4 + level, 12);
+  for (let i = 0; i < nGifts && spots.length; i++) {
+    const p = takeRandom(spots); gifts.push({ x: tc(p.x), y: tc(p.y), bob: Math.random() * 6, hue: (Math.random() * 360) | 0 });
+  }
+  const nCrates = 2 + Math.floor(level / 2);
+  for (let i = 0; i < nCrates && spots.length; i++) { const p = takeRandom(spots); addPickup(tc(p.x), tc(p.y), 'crate'); }
+  for (let i = 0; i < 2 && spots.length; i++) { const p = takeRandom(spots); addPickup(tc(p.x), tc(p.y), 'turbo'); }
+  if (spots.length) { const p = takeRandom(spots); addPickup(tc(p.x), tc(p.y), 'heart'); }
+  const far = openTiles(7, startMap);
+  const nElves = 3 + level * 2;
+  for (let i = 0; i < nElves && far.length; i++) spawnElf(takeRandom(far));
+  distMap = bfs(1, 1);
+  state = 'play'; showOnly(null);
+  toast(`Level ${level} — find ${gifts.length} gifts! 🎁`, '#ffd166');
+  updateHud();
+}
+function spawnElf(p) {
+  const r = Math.random(), lv = level;
+  let type = 'elf';
+  if (lv >= 2 && r < .25) type = 'runner';
+  if (lv >= 3 && r > .85) type = 'brute';
+  const base = { elf: { hp: 2, sp: 62, r: 13, pts: 100 }, runner: { hp: 1, sp: 100, r: 12, pts: 150 }, brute: { hp: 7, sp: 46, r: 19, pts: 300 } }[type];
+  elves.push({ type, x: tc(p.x), y: tc(p.y), tx: p.x, ty: p.y, hp: base.hp, maxHp: base.hp, sp: base.sp + lv * 3, r: base.r,
+    pts: base.pts, flash: 0, kx: 0, ky: 0, walk: Math.random() * 6, prev: null });
+}
+function addPickup(x, y, kind, gun) {
+  if (kind === 'crate' && !gun) gun = GUNS[1 + ((Math.random() * 3) | 0)].id;
+  pickups.push({ x, y, kind, gun, bob: Math.random() * 6, life: kind === 'coin' ? 12 : Infinity });
+}
+
+// ---------- input ----------
+addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (state === 'play') {
+    const kd = { ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0], ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1] }[e.code];
+    if (kd && !e.repeat) steer(kd);
+    if (e.code === 'Space' && !e.repeat) jump();
+    if (e.code === 'KeyQ') cycleGun(-1);
+    if (e.code === 'KeyE') cycleGun(1);
+    const n = '1234'.indexOf(e.key); if (n >= 0) selectGunId(GUNS[n].id);
+    if (e.code === 'KeyP' || e.code === 'Escape') pause();
+  } else if ((e.code === 'Enter' || e.code === 'Space')) {
+    const vis = document.querySelector('.screen.show .big'); if (vis) { e.preventDefault(); vis.click(); }
+  }
+  if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
+});
+addEventListener('keyup', e => { keys[e.code] = false; });
+
+const sw = { id: null, sx: 0, sy: 0, t0: 0, moved: false };
+let turboTouch = false;
+cv.addEventListener('pointerdown', e => {
+  audio();
+  if (sw.id !== null || state !== 'play') return;
+  Object.assign(sw, { id: e.pointerId, sx: e.clientX, sy: e.clientY, t0: performance.now(), moved: false });
+  try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+});
+cv.addEventListener('pointermove', e => {
+  if (e.pointerId !== sw.id) return;
+  const dx = e.clientX - sw.sx, dy = e.clientY - sw.sy;
+  if (Math.hypot(dx, dy) > 26) {           // a swipe: steer; keep finger down to chain more swipes
+    steer(Math.abs(dx) > Math.abs(dy) ? [Math.sign(dx), 0] : [0, Math.sign(dy)]);
+    sw.sx = e.clientX; sw.sy = e.clientY; sw.moved = true; turboTouch = true;
+  }
+});
+const endSwipe = e => {
+  if (e.pointerId !== sw.id) return;
+  if (!sw.moved && performance.now() - sw.t0 < 350) jump();   // a tap = jump
+  sw.id = null; turboTouch = false;
+};
+cv.addEventListener('pointerup', endSwipe); cv.addEventListener('pointercancel', endSwipe);
+function steer(d) {
+  if (state !== 'play') return;
+  const now = performance.now();
+  if (lastSwipe.d && lastSwipe.d[0] === d[0] && lastSwipe.d[1] === d[1] && now - lastSwipe.t < 380 && santa.dash <= 0 && santa.turbo >= 20) {
+    santa.dash = .9; santa.turbo -= 20; st.dashes++; sfx.turbo(); toast('🚀 TURBO DASH!', '#ffb703'); checkMissions();
+    lastSwipe = { d: null, t: 0 };
+  } else lastSwipe = { d, t: now };
+  santa.want = d;
+}
+function jump() {
+  if (state !== 'play' || santa.jumpT > 0) return;
+  santa.jumpT = .62; beep(330, .15, 'square', .05, 500);
+}
+$('pauseBtn').addEventListener('click', pause);
+$('playBtn').addEventListener('click', () => { audio(); newGame(); });
+$('againBtn').addEventListener('click', () => { audio(); newGame(); });
+$('nextBtn').addEventListener('click', () => { audio(); level++; startLevel(); });
+$('resumeBtn').addEventListener('click', () => { state = 'play'; showOnly(null); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') pause(); });
+
+function pause() { if (state !== 'play') return; state = 'pause'; showOnly('pauseScreen'); }
+function showOnly(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('show', s.id === id));
+  $('pauseBtn').style.display = state === 'play' ? 'block' : 'none';
+  $('missions').style.display = state === 'play' ? 'block' : 'none';
+  $('turboWrap').style.display = state === 'play' ? 'flex' : 'none';
+  $('hud').style.display = state === 'menu' ? 'none' : 'flex';
+}
+function cycleGun(d) {
+  if (santa.guns.length < 2) return;
+  santa.gi = (santa.gi + d + santa.guns.length) % santa.guns.length; announceGun();
+}
+function selectGunId(id) { const i = santa.guns.findIndex(g => g.id === id); if (i >= 0) { santa.gi = i; announceGun(); } }
+function announceGun() { const g = santa.guns[santa.gi]; toast(`${g.icon} ${g.name}`, '#8ecae6'); beep(700, .05, 'square', .05); updateHud(); }
+
+let toastT = 0;
+function toast(msg, color = '#fff') { const t = $('toast'); t.textContent = msg; t.style.color = color; t.style.opacity = 1; toastT = 1.6; }
+
+// ---------- update ----------
+function moveCircle(o, dx, dy) {
+  const r = o.r;
+  const blocked = (x, y) => wallAt(x - r, y - r) || wallAt(x + r, y - r) || wallAt(x - r, y + r) || wallAt(x + r, y + r);
+  if (!blocked(o.x + dx, o.y)) o.x += dx;
+  else { // slide around corners: nudge toward tile center on the other axis
+    const cy = tc(Math.floor(o.y / T)); if (Math.abs(cy - o.y) > 1) o.y += Math.sign(cy - o.y) * Math.min(Math.abs(dx), Math.abs(cy - o.y));
+  }
+  if (!blocked(o.x, o.y + dy)) o.y += dy;
+  else { const cx = tc(Math.floor(o.x / T)); if (Math.abs(cx - o.x) > 1) o.x += Math.sign(cx - o.x) * Math.min(Math.abs(dy), Math.abs(cx - o.x)); }
+}
+function lineOfSight(x0, y0, x1, y1) {
+  const d = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(d / 10);
+  for (let i = 1; i < n; i++) if (wallAt(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n)) return false;
+  return true;
+}
+
+function update(dt) {
+  time += dt; levelTime += dt;
+  if (toastT > 0 && (toastT -= dt) <= 0) $('toast').style.opacity = 0;
+  shake = Math.max(0, shake - dt * 20);
+
+  // --- santa movement: swipe/arrow sets direction, Santa keeps running (turns at junctions) ---
+  if (santa.dash > 0) santa.dash -= dt;
+  if (turboTouch && sw.id !== null) sw.hold = (sw.hold || 0) + dt; else sw.hold = 0;
+  const wantTurbo = (turboTouch && sw.hold > .35) || keys.ShiftLeft || keys.ShiftRight || keys.KeyT;
+  const moving = santa.cur[0] || santa.cur[1];
+  const wasOn = santa.turboOn;
+  santa.turboOn = (santa.dash > 0 || (wantTurbo && santa.turbo > 0)) && !!moving;
+  if (santa.turboOn && !wasOn && santa.dash <= 0) sfx.turbo();
+  if (santa.turboOn && santa.dash <= 0) santa.turbo = Math.max(0, santa.turbo - 34 * dt); else if (!santa.turboOn) santa.turbo = Math.min(100, santa.turbo + 11 * dt);
+  const sp = 165 * (santa.turboOn ? (santa.dash > 0 ? 2.3 : 1.95) : 1);
+  const [wx, wy] = santa.want, [cx0, cy0] = santa.cur;
+  const ttx = Math.floor(santa.x / T), tty = Math.floor(santa.y / T);
+  if ((wx || wy) && (wx !== cx0 || wy !== cy0)) {
+    const tol = Math.max(14, sp * dt + 2);
+    if (wx === -cx0 && wy === -cy0 && moving) santa.cur = [wx, wy];
+    else if (!isWall(ttx + wx, tty + wy)) {
+      if (wx) { const c = tc(tty); if (Math.abs(santa.y - c) < tol) { santa.y = c; santa.cur = [wx, wy]; } }
+      else { const c = tc(ttx); if (Math.abs(santa.x - c) < tol) { santa.x = c; santa.cur = [wx, wy]; } }
+    }
+  }
+  const [mx, my] = santa.cur;
+  if (mx || my) {
+    const ox = santa.x, oy = santa.y;
+    moveCircle(santa, mx * sp * dt, my * sp * dt);
+    if (Math.abs(santa.x - ox) + Math.abs(santa.y - oy) > .1) santa.walk += dt * (santa.turboOn ? 22 : 12);
+    if (mx) santa.dir = mx;
+    if (santa.turboOn && Math.random() < .7) parts.push({ x: santa.x - mx * 14, y: santa.y + 10, vx: -mx * 60 + (Math.random() - .5) * 40, vy: -my * 60 + (Math.random() - .5) * 40, life: .45, max: .45, c: Math.random() < .5 ? '#ffb703' : '#fb5607', s: 5 });
+  }
+  // --- jump + stomp ---
+  if (santa.jumpT > 0) {
+    santa.jumpT -= dt;
+    santa.z = Math.sin(Math.PI * Math.max(0, santa.jumpT) / .62) * 30;
+    if (santa.jumpT <= 0) {
+      santa.z = 0; santa.jumpT = 0; burst(santa.x, santa.y + 14, '#e9f5ff', 8);
+      let stomped = 0;
+      for (const e of elves) if (e.hp > 0 && Math.hypot(e.x - santa.x, e.y - santa.y) < e.r + santa.r + 12) { e.hp = 0; e.stomp = true; stomped++; }
+      if (stomped) { st.stomps += stomped; shake = 8; beep(180, .12, 'square', .08, -80); santa.inv = Math.max(santa.inv, .4); toast(stomped > 1 ? '🦶 DOUBLE STOMP!' : '🦶 STOMP!', '#80ed99'); }
+    }
+  }
+  if (santa.comboT > 0 && (santa.comboT -= dt) <= 0) { santa.combo = 0; $('combo').style.opacity = 0; }
+  if (santa.inv > 0) santa.inv -= dt;
+
+  // --- auto aim & fire ---
+  const gun = santa.guns[santa.gi];
+  santa.cool -= dt;
+  let target = null, bd = T * 7.5;
+  for (const e of elves) {
+    const d = Math.hypot(e.x - santa.x, e.y - santa.y);
+    if (d < bd && lineOfSight(santa.x, santa.y, e.x, e.y)) { bd = d; target = e; }
+  }
+  if (target) {
+    santa.aim = Math.atan2(target.y - santa.y, target.x - santa.x);
+    santa.dir = Math.cos(santa.aim) < 0 ? -1 : 1;
+    if (santa.cool <= 0) fire(gun);
+  }
+
+  // --- flow field toward santa ---
+  flowTimer -= dt;
+  if (flowTimer <= 0) { flowTimer = .25; distMap = bfs(Math.floor(santa.x / T), Math.floor(santa.y / T)); }
+
+  // --- elves ---
+  for (const e of elves) {
+    e.walk += dt * 10; if (e.flash > 0) e.flash -= dt;
+    // knockback
+    if (e.kx || e.ky) { moveCircle(e, e.kx * dt, e.ky * dt); e.kx *= .86; e.ky *= .86; if (Math.abs(e.kx) + Math.abs(e.ky) < 5) { e.kx = e.ky = 0; e.tx = Math.floor(e.x / T); e.ty = Math.floor(e.y / T); } continue; }
+    const gx = tc(e.tx), gy = tc(e.ty), dx = gx - e.x, dy = gy - e.y, d = Math.hypot(dx, dy);
+    const step = e.sp * dt;
+    if (d > step) { e.x += dx / d * step; e.y += dy / d * step; }
+    else {
+      e.x = gx; e.y = gy;
+      const cx = e.tx, cy = e.ty, cur = distMap[cy][cx];
+      const nbs = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => ({ x: cx + a, y: cy + b })).filter(p => !isWall(p.x, p.y));
+      let next;
+      if (cur >= 0 && cur < 12) { // chase
+        next = nbs.reduce((a, b) => (distMap[b.y][b.x] < distMap[a.y][a.x] ? b : a));
+        if (Math.random() < .08) next = nbs[(Math.random() * nbs.length) | 0];
+      } else { // wander, avoid backtracking
+        const opts = nbs.filter(p => !(e.prev && p.x === e.prev.x && p.y === e.prev.y));
+        next = (opts.length ? opts : nbs)[(Math.random() * (opts.length || nbs.length)) | 0];
+      }
+      e.prev = { x: cx, y: cy }; e.tx = next.x; e.ty = next.y;
+    }
+    // hit santa
+    if (santa.inv <= 0 && santa.jumpT <= 0 && Math.hypot(e.x - santa.x, e.y - santa.y) < e.r + santa.r - 3) hurtSanta(e);
+  }
+
+  // --- bullets ---
+  for (const b of bullets) {
+    b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
+    if (b.trail && Math.random() < .6) parts.push({ x: b.x, y: b.y, vx: 0, vy: 0, life: .3, max: .3, c: '#ffd166', s: 4 });
+    if (wallAt(b.x, b.y)) { b.life = 0; if (b.splash) explode(b.x - b.vx * dt, b.y - b.vy * dt, b); else burst(b.x, b.y, b.color, 4); continue; }
+    for (const e of elves) {
+      if (e.hp > 0 && Math.hypot(e.x - b.x, e.y - b.y) < e.r + b.size) {
+        b.life = 0;
+        if (b.splash) explode(b.x, b.y, b);
+        else hitElf(e, b.dmg, b.vx, b.vy);
+        break;
+      }
+    }
+  }
+  bullets = bullets.filter(b => b.life > 0);
+  const dead = elves.filter(e => e.hp <= 0);
+  if (dead.length) { dead.forEach(killElf); elves = elves.filter(e => e.hp > 0); }
+
+  // --- respawn elves over time to keep it lively ---
+  spawnTimer -= dt;
+  const cap = 4 + level * 2;
+  if (spawnTimer <= 0) {
+    spawnTimer = Math.max(3, 8 - level * .5);
+    if (elves.length < cap) {
+      const sx = Math.floor(santa.x / T), sy = Math.floor(santa.y / T);
+      const far = openTiles(9, bfs(sx, sy));
+      if (far.length) { const p = takeRandom(far); spawnElf(p); burst(tc(p.x), tc(p.y), '#7bd389', 12); }
+    }
+  }
+
+  // --- gifts ---
+  for (const g of gifts) {
+    if (!g.got && Math.hypot(g.x - santa.x, g.y - santa.y) < 26) {
+      g.got = true; score += 250; sfx.gift(); burst(g.x, g.y, `hsl(${g.hue},90%,60%)`, 16);
+      floater(g.x, g.y, '+250 🎁', '#ffd166');
+      const left = gifts.filter(x => !x.got).length;
+      if (left === 0) toast('All gifts! Run to the chimney 🏠', '#7bd389');
+      updateHud();
+    }
+  }
+  gifts = gifts.filter(g => !g.got);
+
+  // --- pickups ---
+  for (const p of pickups) {
+    p.life -= dt;
+    if (Math.hypot(p.x - santa.x, p.y - santa.y) < 26) { collect(p); p.life = 0; }
+  }
+  pickups = pickups.filter(p => p.life > 0);
+
+  // --- exit ---
+  if (!gifts.length && Math.hypot(tc(exitT.x) - santa.x, tc(exitT.y) - santa.y) < 24) levelDone();
+
+  // --- particles / floaters ---
+  for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .92; p.vy *= .92; p.life -= dt; }
+  parts = parts.filter(p => p.life > 0);
+  for (const f of floaters) { f.y -= 30 * dt; f.life -= dt; }
+  floaters = floaters.filter(f => f.life > 0);
+
+  if ((levelTime * 2 | 0) !== ((levelTime - dt) * 2 | 0)) renderMissions();
+  $('turboFill').style.width = santa.turbo + '%';
+}
+
+function fire(g) {
+  if (g.ammo <= 0) return;
+  santa.cool = g.rate;
+  for (let i = 0; i < g.count; i++) {
+    const a = santa.aim + (g.count > 1 ? (i / (g.count - 1) - .5) * g.spread : (Math.random() - .5) * g.spread);
+    const s = g.speed * (g.count > 1 ? .85 + Math.random() * .3 : 1);
+    bullets.push({ x: santa.x + Math.cos(a) * 18, y: santa.y + Math.sin(a) * 18, vx: Math.cos(a) * s, vy: Math.sin(a) * s,
+      dmg: g.dmg, size: g.size, color: g.color, life: g.range || 1.4, splash: g.splash, trail: !!g.splash });
+  }
+  sfx.shoot(g);
+  if (g.ammo !== Infinity) {
+    g.ammo--;
+    if (g.ammo <= 0) {
+      toast(`${g.icon} out of ammo — back to Candy Pistol`, '#ff8fa3');
+      santa.guns.splice(santa.gi, 1); santa.gi = 0;
+    }
+    updateHud();
+  }
+}
+function hitElf(e, dmg, vx, vy) {
+  e.hp -= dmg; e.flash = .12;
+  const m = Math.hypot(vx, vy) || 1, kb = e.type === 'brute' ? 90 : 220;
+  e.kx = vx / m * kb; e.ky = vy / m * kb;
+  burst(e.x, e.y, '#ffffff', 3);
+}
+function explode(x, y, b) {
+  sfx.boom(); shake = 9;
+  for (let i = 0; i < 26; i++) { const a = Math.random() * 6.28, s = 60 + Math.random() * 220;
+    parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: .6, max: .6, c: ['#ffbe0b', '#fb5607', '#ff006e', '#fff'][i % 4], s: 7 }); }
+  for (const e of elves) { const d = Math.hypot(e.x - x, e.y - y); if (d < b.splash) hitElf(e, b.dmg * (1 - d / b.splash * .5), e.x - x, e.y - y); }
+}
+function killElf(e) {
+  kills++; levelKills++; st.kills++;
+  santa.combo = santa.comboT > 0 ? santa.combo + 1 : 1; santa.comboT = 2.5; st.combo = Math.max(st.combo, santa.combo);
+  const mult = Math.min(santa.combo, 5), pts = (e.pts + (e.stomp ? 100 : 0)) * mult;
+  score += pts; sfx.poof(); shake = Math.max(shake, 3);
+  burst(e.x, e.y, '#7bd389', 14); burst(e.x, e.y, '#ffffff', 10);
+  floater(e.x, e.y, '+' + pts, '#fff');
+  if (santa.combo >= 2) { const c = $('combo'); c.textContent = `x${santa.combo} COMBO!`; c.style.opacity = 1;
+    c.style.transform = 'translateX(-50%) scale(1.25)'; setTimeout(() => c.style.transform = 'translateX(-50%) scale(1)', 120); beep(600 + santa.combo * 120, .1, 'triangle', .07); }
+  checkMissions();
+  const r = Math.random();
+  if (r < .1) addPickup(e.x, e.y, 'crate');
+  else if (r < .18) addPickup(e.x, e.y, 'turbo');
+  else if (r < .23 && santa.hp < santa.maxHp) addPickup(e.x, e.y, 'heart');
+  else if (r < .6) addPickup(e.x, e.y, 'coin');
+  updateHud();
+}
+function hurtSanta(e) {
+  santa.hp--; santa.inv = 1.6; st.hits++; renderMissions(); sfx.hurt(); shake = 10;
+  const a = Math.atan2(santa.y - e.y, santa.x - e.x);
+  e.kx = -Math.cos(a) * 260; e.ky = -Math.sin(a) * 260;
+  burst(santa.x, santa.y, '#ff4d4d', 14);
+  updateHud();
+  if (santa.hp <= 0) gameOver();
+}
+function collect(p) {
+  sfx.pick();
+  if (p.kind === 'coin') { score += 50; st.coins++; floater(p.x, p.y, '+50', '#ffd166'); }
+  if (p.kind === 'heart') { santa.hp = Math.min(santa.maxHp, santa.hp + 1); floater(p.x, p.y, '+❤️', '#ff8fa3'); }
+  if (p.kind === 'turbo') { santa.turbo = 100; floater(p.x, p.y, 'TURBO FULL 🚀', '#ffb703'); }
+  if (p.kind === 'crate') {
+    const def = GUNS.find(g => g.id === p.gun);
+    const have = santa.guns.find(g => g.id === def.id);
+    if (have) have.ammo += def.ammo; else santa.guns.push({ ...def });
+    santa.gi = santa.guns.findIndex(g => g.id === def.id);
+    toast(`${def.icon} ${def.name}!`, '#8ecae6'); st.crates++;
+  }
+  checkMissions(); updateHud();
+}
+function burst(x, y, c, n) {
+  for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, s = 40 + Math.random() * 160;
+    parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: .5, max: .5, c, s: 3 + Math.random() * 4 }); }
+}
+function floater(x, y, t, c) { floaters.push({ x, y, t, c, life: 1 }); }
+
+function progress(m) {
+  if (m.id === 'time') return levelTime < m.goal ? `${Math.ceil(m.goal - levelTime)}s left` : 'too slow';
+  if (m.id === 'nohit') return st.hits ? 'failed' : 'so far so good';
+  return `${Math.min(st[m.id], m.goal)}/${m.goal}`;
+}
+function checkMissions() {
+  for (const m of missions) if (!m.done && !m.end && st[m.id] >= m.goal) {
+    m.done = true; score += 500; stars++; sfx.win(); toast(`✅ Mission done! +500`, '#7bd389');
+  }
+  renderMissions();
+}
+function renderMissions() {
+  const html = `<b>🎯 Level ${level} missions</b><br>` + missions.map(m =>
+    `<span class="${m.done ? 'done' : ''}">${m.done ? '✅' : m.icon} ${m.text(m.goal)} <span style="opacity:.7">${m.done ? '' : '· ' + progress(m)}</span></span>`).join('<br>');
+  $('missions').innerHTML = html; $('pauseMissions').innerHTML = html;
+}
+function levelDone() {
+  for (const m of missions) if (!m.done && m.end && (m.id === 'time' ? levelTime < m.goal : st.hits === 0)) { m.done = true; score += 500; stars++; }
+  const got = missions.filter(m => m.done).length;
+  $('lvStars').textContent = '⭐'.repeat(got) + '☆'.repeat(3 - got);
+  state = 'level'; sfx.win();
+  const bonus = Math.max(0, Math.round(1500 - levelTime * 10)) + santa.hp * 200;
+  score += bonus; saveBest();
+  $('lvDone').textContent = level;
+  $('lvStats').innerHTML = `🧝 Elves busted: <b>${levelKills}</b><br>⏱️ Time: <b>${levelTime.toFixed(1)}s</b><br>🎯 Missions: <b>${got}/3</b><br>💰 Bonus: <b>+${bonus}</b><br>⭐ Score: <b>${score}</b>`;
+  showOnly('levelScreen'); updateHud();
+}
+function gameOver() {
+  state = 'over'; saveBest();
+  $('overStats').innerHTML = `⭐ Score: <b>${score}</b><br>🗺️ Reached level <b>${level}</b><br>🧝 Elves busted: <b>${kills}</b><br>⭐ Mission stars: <b>${stars}</b><br>🏆 Best: <b>${best}</b>`;
+  setTimeout(() => showOnly('overScreen'), 500);
+}
+function saveBest() { if (score > best) { best = score; try { localStorage.setItem('santasMafiaBest', best); } catch (e) {} } }
+function updateHud() {
+  if (!santa) return;
+  $('hearts').textContent = '❤️'.repeat(Math.max(0, santa.hp)) + '🤍'.repeat(santa.maxHp - Math.max(0, santa.hp));
+  const total = gifts.filter(g => !g.got).length;
+  $('gifts').textContent = total ? `${total} left` : 'GO 🏠';
+  $('score').textContent = score;
+  const g = santa.guns[santa.gi];
+  $('gunIcon').textContent = g.icon; $('gunAmmo').textContent = g.ammo === Infinity ? '∞' : g.ammo;
+}
+
+// ---------- drawing ----------
+function drawSanta() {
+  const s = santa, bobY = Math.sin(s.walk) * 2 - s.z;
+  if (s.z > 0) { ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(s.x, s.y + 17, 15 - s.z / 4, 5 - s.z / 12, 0, 0, 6.28); ctx.fill(); }
+  if (s.inv > 0 && Math.floor(s.inv * 12) % 2 === 0) return;
+  ctx.save(); ctx.translate(s.x, s.y + bobY); ctx.scale(s.dir || 1, 1);
+  // shadow
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(0, 17 - bobY, 15, 5, 0, 0, 6.28); ctx.fill();
+  // boots
+  ctx.fillStyle = '#111'; ctx.fillRect(-10, 10 + Math.sin(s.walk) * 2, 8, 6); ctx.fillRect(2, 10 - Math.sin(s.walk) * 2, 8, 6);
+  // body (red suit, pinstripe vibe)
+  ctx.fillStyle = '#c1121f'; ctx.beginPath(); ctx.arc(0, 4, 14, 0, 6.28); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.fillRect(-2, -6, 4, 20);
+  ctx.fillStyle = '#111'; ctx.fillRect(-14, 6, 28, 4);
+  ctx.fillStyle = '#ffd166'; ctx.fillRect(-3, 5, 6, 6);
+  // face
+  ctx.fillStyle = '#ffd6b0'; ctx.beginPath(); ctx.arc(0, -9, 9, 0, 6.28); ctx.fill();
+  // beard
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, -4, 9, 0, 3.14); ctx.fill();
+  ctx.beginPath(); ctx.arc(-6, -5, 4, 0, 6.28); ctx.arc(6, -5, 4, 0, 6.28); ctx.fill();
+  // sunglasses
+  ctx.fillStyle = '#111'; ctx.fillRect(-8, -12, 7, 4); ctx.fillRect(1, -12, 7, 4); ctx.fillRect(-1, -11, 2, 1.5);
+  // fedora
+  ctx.fillStyle = '#1b1b1b'; ctx.fillRect(-14, -18, 28, 3); ctx.fillRect(-9, -27, 18, 10);
+  ctx.fillStyle = '#c1121f'; ctx.fillRect(-9, -20, 18, 3);
+  ctx.restore();
+  // gun
+  const g = s.guns[s.gi];
+  ctx.save(); ctx.translate(s.x, s.y + 4 + bobY); ctx.rotate(s.aim);
+  if (Math.cos(s.aim) < 0) ctx.scale(1, -1);
+  ctx.fillStyle = '#333'; ctx.fillRect(6, -3, g.id === 'bazooka' ? 26 : g.id === 'shotgun' ? 22 : 16, 6);
+  ctx.fillStyle = g.color; ctx.fillRect(g.id === 'bazooka' ? 26 : g.id === 'shotgun' ? 22 : 16, -3, 5, 6);
+  ctx.restore();
+  if (s.turboOn) { ctx.strokeStyle = 'rgba(255,183,3,.6)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(s.x, s.y, 22 + Math.sin(time * 30) * 2, 0, 6.28); ctx.stroke(); }
+}
+function drawElf(e) {
+  const bob = Math.sin(e.walk) * 1.5, sc = e.r / 13;
+  ctx.save(); ctx.translate(e.x, e.y + bob); ctx.scale(sc, sc);
+  ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(0, 13, 11, 4, 0, 0, 6.28); ctx.fill();
+  const suit = e.type === 'runner' ? '#e63946' : e.type === 'brute' ? '#5a189a' : '#2a9d8f';
+  ctx.fillStyle = e.flash > 0 ? '#fff' : suit; ctx.beginPath(); ctx.arc(0, 4, 10, 0, 6.28); ctx.fill();
+  ctx.fillStyle = '#ffd6b0';
+  ctx.beginPath(); ctx.arc(0, -6, 7, 0, 6.28); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-7, -7); ctx.lineTo(-13, -11); ctx.lineTo(-6, -4); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(7, -7); ctx.lineTo(13, -11); ctx.lineTo(6, -4); ctx.fill();
+  // angry eyes
+  ctx.fillStyle = '#111'; ctx.fillRect(-4, -7, 2.5, 2.5); ctx.fillRect(1.5, -7, 2.5, 2.5);
+  ctx.strokeStyle = '#111'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(-5, -10); ctx.lineTo(-1, -8.5); ctx.moveTo(5, -10); ctx.lineTo(1, -8.5); ctx.stroke();
+  // hat
+  ctx.fillStyle = e.type === 'runner' ? '#ffb703' : '#1b4332';
+  ctx.beginPath(); ctx.moveTo(-8, -10); ctx.lineTo(8, -10); ctx.lineTo(3 + Math.sin(e.walk) * 2, -24); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(3 + Math.sin(e.walk) * 2, -24, 2.5, 0, 6.28); ctx.fill();
+  ctx.restore();
+  if (e.maxHp > 1 && e.hp < e.maxHp) {
+    ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(e.x - 14, e.y - e.r - 16, 28, 4);
+    ctx.fillStyle = '#7bd389'; ctx.fillRect(e.x - 14, e.y - e.r - 16, 28 * Math.max(0, e.hp / e.maxHp), 4);
+  }
+}
+function drawGift(g) {
+  const y = g.y + Math.sin(time * 3 + g.bob) * 3;
+  ctx.save(); ctx.translate(g.x, y);
+  ctx.shadowColor = `hsl(${g.hue},90%,60%)`; ctx.shadowBlur = 14;
+  ctx.fillStyle = `hsl(${g.hue},80%,52%)`; ctx.fillRect(-10, -8, 20, 18);
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = '#fff'; ctx.fillRect(-2, -8, 4, 18); ctx.fillRect(-10, -1, 20, 4);
+  ctx.beginPath(); ctx.ellipse(-5, -10, 5, 3, -.4, 0, 6.28); ctx.ellipse(5, -10, 5, 3, .4, 0, 6.28); ctx.fill();
+  ctx.restore();
+}
+function drawPickup(p) {
+  const y = p.y + Math.sin(time * 4 + p.bob) * 3;
+  if (p.life < 3 && Math.floor(p.life * 8) % 2) return;
+  ctx.save(); ctx.translate(p.x, y);
+  if (p.kind === 'crate') {
+    ctx.fillStyle = '#8d5524'; ctx.fillRect(-12, -10, 24, 20); ctx.strokeStyle = '#5c3a17'; ctx.lineWidth = 2; ctx.strokeRect(-12, -10, 24, 20);
+    ctx.beginPath(); ctx.moveTo(-12, -10); ctx.lineTo(12, 10); ctx.stroke();
+    ctx.font = '14px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(GUNS.find(g => g.id === p.gun).icon, 0, -18);
+  } else {
+    ctx.font = (p.kind === 'coin' ? 16 : 22) + 'px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText({ coin: '🪙', heart: '❤️', turbo: '⚡' }[p.kind], 0, 0);
+  }
+  ctx.restore();
+}
+function drawMaze(x0, y0, x1, y1) {
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const px = x * T, py = y * T;
+    if (isWall(x, y)) {
+      ctx.fillStyle = '#1d3557'; ctx.fillRect(px, py, T, T);
+      ctx.fillStyle = '#457b9d'; ctx.fillRect(px + 3, py + 3, T - 6, T - 10);
+      ctx.fillStyle = '#e9f5ff'; ctx.fillRect(px, py, T, 8);           // snow cap
+      ctx.fillStyle = '#cfe8ff'; ctx.beginPath(); ctx.arc(px + 12, py + 8, 5, 0, 3.14); ctx.arc(px + 34, py + 8, 6, 0, 3.14); ctx.fill();
+    } else {
+      ctx.fillStyle = (x + y) % 2 ? '#141d38' : '#18223f'; ctx.fillRect(px, py, T, T);
+    }
+  }
+  // chimney exit
+  const ex = tc(exitT.x), ey = tc(exitT.y), open = !gifts.length;
+  ctx.save(); ctx.translate(ex, ey);
+  if (open) { ctx.shadowColor = '#7bd389'; ctx.shadowBlur = 25 + Math.sin(time * 6) * 10; }
+  ctx.fillStyle = open ? '#9b2226' : '#555'; ctx.fillRect(-16, -14, 32, 30);
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = '#e9f5ff'; ctx.fillRect(-19, -18, 38, 7);
+  ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 1;
+  for (let r = 0; r < 3; r++) { ctx.beginPath(); ctx.moveTo(-16, -4 + r * 8); ctx.lineTo(16, -4 + r * 8); ctx.stroke(); }
+  ctx.font = '13px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
+  ctx.fillText(open ? 'EXIT' : '🔒', 0, 34);
+  ctx.restore();
+}
+function drawArrow() {
+  // pointer to nearest gift or to the exit
+  let tx, ty;
+  if (gifts.length) { let bd = 1e9; for (const g of gifts) { const d = Math.hypot(g.x - santa.x, g.y - santa.y); if (d < bd) { bd = d; tx = g.x; ty = g.y; } } }
+  else { tx = tc(exitT.x); ty = tc(exitT.y); }
+  const d = Math.hypot(tx - santa.x, ty - santa.y); if (d < T * 3) return;
+  const a = Math.atan2(ty - santa.y, tx - santa.x);
+  ctx.save(); ctx.translate(santa.x + Math.cos(a) * 40, santa.y + Math.sin(a) * 40); ctx.rotate(a);
+  ctx.globalAlpha = .55 + Math.sin(time * 6) * .25;
+  ctx.fillStyle = gifts.length ? '#ffd166' : '#7bd389';
+  ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(-6, -7); ctx.lineTo(-6, 7); ctx.fill();
+  ctx.restore();
+}
+let snow = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), s: .5 + Math.random() * 2, v: .02 + Math.random() * .05 }));
+
+function draw() {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#0b1020'; ctx.fillRect(0, 0, W, H);
+  if (santa && grid) {
+    const sx = (Math.random() - .5) * shake, sy = (Math.random() - .5) * shake;
+    const camX = santa.x - W / 2 / zoom, camY = santa.y - H / 2 / zoom;
+    ctx.setTransform(dpr * zoom, 0, 0, dpr * zoom, (-camX * zoom + sx) * dpr, (-camY * zoom + sy) * dpr);
+    const x0 = Math.max(0, Math.floor(camX / T) - 1), y0 = Math.max(0, Math.floor(camY / T) - 1);
+    const x1 = Math.min(GW - 1, Math.ceil((camX + W / zoom) / T)), y1 = Math.min(GH - 1, Math.ceil((camY + H / zoom) / T));
+    drawMaze(x0, y0, x1, y1);
+    gifts.forEach(drawGift); pickups.forEach(drawPickup);
+    elves.forEach(drawElf);
+    for (const b of bullets) {
+      ctx.fillStyle = b.color; ctx.beginPath(); ctx.arc(b.x, b.y, b.size, 0, 6.28); ctx.fill();
+      if (b.splash) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(b.x - 2, b.y - 2, 2.5, 0, 6.28); ctx.fill(); }
+    }
+    if (state !== 'over' || santa.hp > 0) drawSanta();
+    drawArrow();
+    for (const p of parts) { ctx.globalAlpha = Math.max(0, p.life / p.max); ctx.fillStyle = p.c; ctx.fillRect(p.x - p.s / 2, p.y - p.s / 2, p.s, p.s); }
+    ctx.globalAlpha = 1;
+    ctx.font = 'bold 15px sans-serif'; ctx.textAlign = 'center';
+    for (const f of floaters) { ctx.globalAlpha = Math.min(1, f.life * 2); ctx.fillStyle = '#000'; ctx.fillText(f.t, f.x + 1, f.y + 1); ctx.fillStyle = f.c; ctx.fillText(f.t, f.x, f.y); }
+    ctx.globalAlpha = 1;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // vignette
+    const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .3, W / 2, H / 2, Math.max(W, H) * .75);
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.55)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    if (santa.inv > 1.2 && santa.hp < santa.maxHp && state === 'play') { ctx.fillStyle = `rgba(255,0,0,${(santa.inv - 1.2) * .5})`; ctx.fillRect(0, 0, W, H); }
+  }
+  // falling snow overlay
+  ctx.fillStyle = 'rgba(255,255,255,.75)';
+  for (const f of snow) { f.y += f.v / 60; f.x += Math.sin(time + f.y * 10) * .0006; if (f.y > 1) { f.y = 0; f.x = Math.random(); }
+    ctx.beginPath(); ctx.arc(f.x * W, f.y * H, f.s, 0, 6.28); ctx.fill(); }
+}
+
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  if (state === 'play') update(dt); else time += dt;
+  draw();
+  requestAnimationFrame(loop);
+}
+$('bestTxt').textContent = best ? `🏆 Best score: ${best}` : '';
+showOnly('startScreen');
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+requestAnimationFrame(loop);
+window.__santa = { get s() { return { state, level, score, santa, elves, gifts, pickups }; } };
+})();
+</script>
+</body>
+</html>
